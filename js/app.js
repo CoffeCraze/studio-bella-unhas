@@ -2,6 +2,7 @@
    Studio Bella Unhas — app.js
    Interface do site: serviços, agendamento em 4 passos,
    calendário, horários, "Meus agendamentos".
+   A agenda é compartilhada: os dados vêm da API /api/agenda.
    ============================================================ */
 (function () {
   'use strict';
@@ -73,8 +74,11 @@
     date: null,
     time: null,
     calMonth: null,
-    lastAppointment: null
+    lastAppointment: null,
+    submitting: false
   };
+  var myResults = {};
+  var readyPromise = null;
 
   var refs = {};
 
@@ -163,16 +167,20 @@
   /* ---------- Calendário ---------- */
   function monthIndex(d) { return d.getFullYear() * 12 + d.getMonth(); }
 
+  /* Mês atual no fuso do studio (não no fuso do aparelho da cliente) */
+  function currentMonthDate() {
+    var today = S.fromISO(S.todayISO());
+    return new Date(today.getFullYear(), today.getMonth(), 1);
+  }
+
   function renderCalendar() {
-    if (!state.calMonth) {
-      var now = new Date();
-      state.calMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    }
+    if (!refs.calDias) return;
+    if (!state.calMonth) state.calMonth = currentMonthDate();
     var y = state.calMonth.getFullYear(), m = state.calMonth.getMonth();
-    var now = new Date();
+    var thisMonth = currentMonthDate();
     refs.calMes.textContent = S.capitalize(S.MONTH_NAMES[m]) + ' de ' + y;
-    refs.calPrev.disabled = monthIndex(state.calMonth) <= monthIndex(new Date(now.getFullYear(), now.getMonth(), 1));
-    refs.calNext.disabled = monthIndex(state.calMonth) >= monthIndex(new Date(now.getFullYear(), now.getMonth() + 8, 1));
+    refs.calPrev.disabled = monthIndex(state.calMonth) <= monthIndex(thisMonth);
+    refs.calNext.disabled = monthIndex(state.calMonth) >= monthIndex(new Date(thisMonth.getFullYear(), thisMonth.getMonth() + 8, 1));
 
     var html = '';
     var firstDay = new Date(y, m, 1).getDay();
@@ -211,6 +219,17 @@
       refs.listaHorarios.innerHTML = '';
       refs.avisoHorarios.hidden = false;
       refs.avisoHorarios.textContent = 'Escolha um dia no calendário para ver os horários livres.';
+      return;
+    }
+    if (!S.isLoaded()) {
+      refs.listaHorarios.innerHTML = '';
+      refs.avisoHorarios.hidden = false;
+      if (S.hasError()) {
+        refs.avisoHorarios.innerHTML = esc(S.errorMessage() || 'Não foi possível carregar a agenda.') +
+          ' <button type="button" class="link-btn" data-recarregar-agenda>Tentar novamente</button>';
+      } else {
+        refs.avisoHorarios.textContent = 'Carregando horários…';
+      }
       return;
     }
     if (!slots.length) {
@@ -258,8 +277,8 @@
 
     refs.btnVoltar.hidden = state.step === 1 || state.step === 4;
     refs.stepNav.classList.toggle('is-hidden', state.step === 4);
-    refs.btnContinuar.disabled = !canContinue;
-    refs.btnContinuar.textContent = state.step === 3 ? 'Confirmar agendamento' : 'Continuar →';
+    refs.btnContinuar.disabled = !canContinue || !!state.submitting;
+    refs.btnContinuar.textContent = state.submitting ? 'Confirmando…' : (state.step === 3 ? 'Confirmar agendamento' : 'Continuar →');
   }
 
   function setStep(n, opts) {
@@ -274,6 +293,7 @@
       p.hidden = +p.getAttribute('data-panel') !== n;
     });
     updateNav();
+    updateSummary();
     if (!opts || !opts.silent) {
       var rect = refs.bookingCard.getBoundingClientRect();
       if (rect.top < 0 || rect.top > window.innerHeight * 0.5) {
@@ -287,8 +307,7 @@
     var changed = state.serviceId !== id;
     state.serviceId = id;
     if (changed) { state.date = null; state.time = null; }
-    var now = new Date();
-    state.calMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    state.calMonth = currentMonthDate();
     $$('input[name="servico"]', refs.serviceOptions).forEach(function (r) { r.checked = r.value === id; });
     renderCalendar();
     renderSlots();
@@ -359,9 +378,12 @@
     refs.btnWhatsConfirmar.href = S.buildWhatsAppLink(confirmationMessage(a));
   }
 
-  function submitBooking() {
+  async function submitBooking() {
+    if (state.submitting) return;
+    state.submitting = true;
+    updateNav();
     try {
-      var appt = S.addAppointment({
+      var appt = await S.book({
         serviceId: state.serviceId,
         date: state.date,
         start: state.time,
@@ -375,6 +397,7 @@
       refs.formCliente.reset();
       [refs.erroNome, refs.erroWhats, refs.erroEmail, refs.erroConsent].forEach(function (e) { if (e) e.textContent = ''; });
       [refs.cliNome, refs.cliWhats, refs.cliEmail, refs.cliObs].forEach(function (i) { i.classList.remove('is-invalid'); });
+      state.submitting = false;
       setStep(4);
       toast('Agendamento confirmado! Código ' + appt.protocol, 'success');
       // mantém data/horário no resumo (a seleção só é limpa em "Fazer outro agendamento")
@@ -383,24 +406,25 @@
       updateSummary();
       updateHeroNext();
     } catch (err) {
+      state.submitting = false;
       toast(err.message, 'error');
-      if (/horário/i.test(err.message)) {
+      if (err.code === 'SLOT_TAKEN' || /horário/i.test(err.message)) {
+        await S.load({ silent: true });
         state.time = null;
         renderCalendar();
         renderSlots();
         updateSummary();
-        updateNav();
         setStep(2);
       }
+      updateNav();
     }
   }
 
   function resetBooking() {
-    var now = new Date();
     state.serviceId = null;
     state.date = null;
     state.time = null;
-    state.calMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    state.calMonth = currentMonthDate();
     refs.formCliente.reset();
     [refs.erroNome, refs.erroWhats, refs.erroEmail, refs.erroConsent].forEach(function (e) { if (e) e.textContent = ''; });
     [refs.cliNome, refs.cliWhats, refs.cliEmail, refs.cliObs].forEach(function (i) { i.classList.remove('is-invalid'); });
@@ -414,6 +438,10 @@
   /* ---------- Hero: próximo horário livre ---------- */
   function updateHeroNext() {
     if (!refs.heroNext) return;
+    if (!S.isLoaded()) {
+      refs.heroNext.textContent = S.hasError() ? 'Consulte a agenda pelo site publicado' : 'Consultando agenda…';
+      return;
+    }
     var next = S.nextAvailableSlot('manicure-classica', S.todayISO(), 45);
     if (!next) { refs.heroNext.textContent = 'Fale com o studio para verificar a agenda'; return; }
     var d = S.fromISO(next.date);
@@ -423,16 +451,9 @@
   }
 
   /* ---------- Meus agendamentos ---------- */
-  function isFutureAppointment(a) {
-    var today = S.todayISO();
-    if (a.date > today) return true;
-    if (a.date < today) return false;
-    return S.toMin(a.start) > S.toMin(S.pad2(new Date().getHours()) + ':' + S.pad2(new Date().getMinutes()));
-  }
-
   function myCardHtml(a) {
     var actions = '';
-    if (a.status === 'agendado' && isFutureAppointment(a)) {
+    if (a.status === 'agendado') {
       actions += '<button type="button" class="btn btn-danger-soft btn-sm" data-cancelar="' + esc(a.id) + '">Cancelar agendamento</button>';
     }
     if (a.status !== 'cancelado') {
@@ -453,14 +474,22 @@
     '</div>';
   }
 
-  function renderMyResults(query) {
-    var list = S.findAppointments(query);
-    if (!list.length) {
-      refs.resultadoMeus.innerHTML = '<div class="empty-state"><strong>Nenhum agendamento encontrado</strong>Confira o WhatsApp (com DDD) ou o código informado e tente novamente.</div>';
+  async function renderMyResults(query) {
+    myResults = {};
+    refs.resultadoMeus.innerHTML = '<div class="empty-state">Buscando agendamentos…</div>';
+    try {
+      var list = await S.find(query);
+      if (!list.length) {
+        refs.resultadoMeus.innerHTML = '<div class="empty-state"><strong>Nenhum agendamento encontrado</strong>Confira o WhatsApp (com DDD) ou o código informado e tente novamente.</div>';
+        return list;
+      }
+      list.forEach(function (a) { myResults[a.id] = a; });
+      refs.resultadoMeus.innerHTML = list.map(myCardHtml).join('');
       return list;
+    } catch (err) {
+      refs.resultadoMeus.innerHTML = '<div class="empty-state"><strong>Não foi possível buscar agora</strong>' + esc(err.message) + '</div>';
+      return [];
     }
-    refs.resultadoMeus.innerHTML = list.map(myCardHtml).join('');
-    return list;
   }
 
   function openMyAppointments() {
@@ -497,6 +526,43 @@
     var ano = $('#ano-atual');
     if (ano) ano.textContent = new Date().getFullYear();
     updateHeroNext();
+  }
+
+  /* ---------- Sincronização das telas com a agenda pública ---------- */
+  function syncPublicViews(opts) {
+    opts = opts || {};
+    applyConfigToSite();
+    if (state.step === 4) return;
+    var lostTime = false;
+    if (state.serviceId && state.date) {
+      var slots = S.getAvailableSlots(state.date, state.serviceId);
+      if (state.time && slots.indexOf(state.time) === -1) {
+        state.time = null;
+        lostTime = true;
+      }
+    }
+    if (state.serviceId) {
+      renderCalendar();
+      renderSlots();
+      updateSummary();
+      updateNav();
+    }
+    if (lostTime && opts.warnIfLost && state.step === 3 && !state.submitting) {
+      toast('Ops! Esse horário acabou de ser reservado. Escolha outro, por favor.', 'error');
+      setStep(2);
+    }
+  }
+
+  function refresh(opts) {
+    if (opts && opts.local) {
+      // O Store já recebeu o snapshot público atualizado junto com a resposta do painel
+      syncPublicViews({ warnIfLost: true });
+      return Promise.resolve(true);
+    }
+    return S.load({ silent: true }).then(function (ok) {
+      syncPublicViews({ warnIfLost: ok });
+      return ok;
+    });
   }
 
   /* ---------- Header / navegação ---------- */
@@ -602,6 +668,16 @@
       updateNav();
     });
 
+    // Aviso de conexão: tentar novamente
+    refs.avisoHorarios.addEventListener('click', function (ev) {
+      if (!ev.target.closest('[data-recarregar-agenda]')) return;
+      refs.avisoHorarios.textContent = 'Carregando horários…';
+      S.load({ throwOnError: false }).then(function (ok) {
+        syncPublicViews();
+        if (!ok) toast(S.errorMessage() || 'Não foi possível carregar a agenda.', 'error');
+      });
+    });
+
     // Passo 3: máscara de WhatsApp
     refs.cliWhats.addEventListener('input', function () {
       var pos = refs.cliWhats.selectionStart;
@@ -648,21 +724,29 @@
       if (!q) { refs.resultadoMeus.innerHTML = '<div class="empty-state">Digite seu WhatsApp ou código para buscar.</div>'; return; }
       renderMyResults(q);
     });
-    refs.resultadoMeus.addEventListener('click', function (ev) {
+    refs.resultadoMeus.addEventListener('click', async function (ev) {
       var cancelBtn = ev.target.closest('[data-cancelar]');
-      if (!cancelBtn) return;
+      if (!cancelBtn || cancelBtn.disabled) return;
       var id = cancelBtn.getAttribute('data-cancelar');
-      var appt = S.getAppointments().filter(function (a) { return a.id === id; })[0];
+      var appt = myResults[id];
       if (!appt) return;
       var ok = window.confirm('Cancelar o agendamento ' + appt.protocol + ' de ' + appt.serviceName + ' em ' + S.formatDateShort(appt.date) + ' às ' + appt.start + '?\n\nO horário será liberado para outras clientes.');
       if (!ok) return;
+      cancelBtn.disabled = true;
+      cancelBtn.textContent = 'Cancelando…';
       try {
-        S.cancelAppointment(id);
+        await S.cancel(id, appt.protocol);
         toast('Agendamento cancelado. O horário foi liberado.', 'success');
-        renderMyResults(refs.buscaMeus.value.trim());
+        await renderMyResults(refs.buscaMeus.value.trim());
         if (state.serviceId) { renderCalendar(); renderSlots(); updateNav(); }
         updateHeroNext();
-      } catch (err) { toast(err.message, 'error'); }
+      } catch (err) {
+        toast(err.message, 'error');
+        await S.load({ silent: true });
+        await renderMyResults(refs.buscaMeus.value.trim());
+        if (state.serviceId) { renderCalendar(); renderSlots(); updateNav(); }
+        updateHeroNext();
+      }
     });
 
     // Admin
@@ -670,20 +754,32 @@
       if (window.Admin && typeof window.Admin.open === 'function') window.Admin.open();
     });
 
-    // Se o usuário voltar para a aba depois de um tempo, atualiza "hoje"
+    // Se o usuário voltar para a aba depois de um tempo, atualiza a agenda
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') {
-        if (state.serviceId) { renderCalendar(); renderSlots(); updateNav(); }
-        updateHeroNext();
+        S.load({ silent: true }).then(function (ok) {
+          if (ok) syncPublicViews();
+          else applyConfigToSite();
+        });
       }
     });
   }
 
   /* ---------- Init ---------- */
+  function startPolling() {
+    // Mantém o site atualizado quando outra pessoa agenda em outro aparelho
+    setInterval(function () {
+      if (document.visibilityState !== 'visible') return;
+      if (state.submitting) return;
+      S.load({ silent: true }).then(function (ok) {
+        if (ok) syncPublicViews({ warnIfLost: true });
+      });
+    }, 30000);
+  }
+
   function init() {
     cacheRefs();
-    var now = new Date();
-    state.calMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    state.calMonth = currentMonthDate();
     renderServices();
     renderServiceOptions();
     renderCalendar();
@@ -693,6 +789,13 @@
     applyConfigToSite();
     initNav();
     bindEvents();
+    startPolling();
+    readyPromise = S.load().then(function (ok) {
+      syncPublicViews();
+      if (!ok) toast(S.errorMessage() || 'Não foi possível carregar a agenda agora.', 'error');
+      return ok;
+    });
+    window.App._ready = readyPromise;
   }
 
   /* Interface para o painel admin e testes */
@@ -703,22 +806,10 @@
     closeModal: closeModal,
     closeAllModals: closeAllModals,
     /** Reaplica configuração e atualiza as telas após mudanças no painel admin */
-    refresh: function () {
-      applyConfigToSite();
-      if (state.serviceId) {
-        // se a data/horário escolhidos deixaram de existir, limpa
-        if (state.date) {
-          var slots = S.getAvailableSlots(state.date, state.serviceId);
-          if (state.time && slots.indexOf(state.time) === -1) state.time = null;
-        }
-        renderCalendar();
-        renderSlots();
-        updateSummary();
-        updateNav();
-      }
-    },
+    refresh: refresh,
     /** Estado atual (para testes/depuração) */
-    _state: state
+    _state: state,
+    _ready: null
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

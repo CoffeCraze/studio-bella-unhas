@@ -1,32 +1,12 @@
-# 💅 Studio Bella Unhas — Site com Agendamento Online
+# 💅 Studio Bella Unhas — Site com Agenda Online Compartilhada
 
-Site completo para estúdio de manicure com **agenda interativa integrada ao site**, feito em HTML, CSS e JavaScript puros. Não precisa instalar nada: basta abrir o `index.html` no navegador.
+Site completo para estúdio de manicure com **agenda compartilhada de verdade**: a cliente agenda pelo celular e o horário aparece na hora no painel da profissional, em qualquer aparelho. Feito em HTML, CSS e JavaScript puros no site, com funções serverless e armazenamento privado na Vercel.
 
 - 🌐 **Site online:** https://studio-bella-unhas-rose.vercel.app
 - 💻 **Código no GitHub:** https://github.com/CoffeCraze/studio-bella-unhas
+- 🔐 **Área da profissional:** link "Área da profissional" no rodapé do site — PIN padrão **`1234`** (altere em Configurações após o primeiro acesso).
 
-> O prompt reutilizável que deu origem a este projeto está em [`PROMPT.md`](PROMPT.md).
-
-## ☁️ Publicação (Vercel)
-
-O projeto é estático e está conectado ao repositório do GitHub na Vercel: **todo push na branch `main` gera um novo deploy automático** em produção.
-
-- Deploy manual (opcional), na pasta do projeto: `vercel --prod`
-- Para atualizar o site: edite os arquivos, faça `git add -A`, `git commit -m "..."` e `git push`.
-- Os arquivos `tests/`, `README.md` e `PROMPT.md` ficam fora do site publicado (veja `.vercelignore`).
-
----
-
-## 🚀 Como abrir
-
-**Jeito mais rápido:** dê dois cliques em `index.html` (ou arraste para o navegador).
-
-**Pelo VS Code (recomendado para editar):**
-1. Abra a pasta `manicure-studio` no VS Code.
-2. Instale a extensão **Live Server** (a pasta `.vscode/extensions.json` já sugere).
-3. Clique com o botão direito em `index.html` → **Open with Live Server**.
-
-Ou pelo terminal: `start index.html`
+> O prompt que deu origem ao projeto está em [`PROMPT.md`](PROMPT.md).
 
 ---
 
@@ -40,14 +20,16 @@ Ou pelo terminal: `start index.html`
 - **Confirmação** com código de atendimento (ex.: `BL-4K9X2A`) e botão para enviar a confirmação pelo WhatsApp.
 - **Meus agendamentos**: consulta por WhatsApp ou código, com opção de cancelar (e liberar o horário na hora).
 - Layout responsivo (celular, tablet, desktop), botão flutuante do WhatsApp, galeria, depoimentos e contato.
+- Se outra pessoa reservar o horário enquanto a cliente decide, o site avisa e volta para a escolha de horário com a agenda atualizada.
 
 ### Para a profissional (Área da profissional)
-Acesse pelo link no rodapé **"Área da profissional"** — PIN padrão: **`1234`** (altere em Configurações).
+- **Login por PIN** (padrão `1234`, 4 a 8 dígitos). O PIN nunca é enviado de volta ao navegador; fica guardado com hash no servidor.
 - **Indicadores**: atendimentos de hoje, dos próximos 7 dias e faturamento previsto.
 - **Agenda do dia**: escolha a data e veja todos os agendamentos; botões **Concluir**, **Cancelar**, **Reabrir** e **WhatsApp** (abre conversa com a cliente já com mensagem de confirmação).
 - **Próximos 7 dias**: visão geral com atalho "Ver dia".
 - **Bloqueios**: bloqueie intervalos (compromisso pessoal, folga, almoço estendido) — somem automaticamente da agenda do site; pode remover quando quiser.
-- **Configurações**: WhatsApp e Instagram do studio, endereço, horário de abertura/fechamento, almoço, dias de atendimento, PIN de acesso e aviso mínimo para agendamentos no mesmo dia. Tudo reflete no site imediatamente.
+- **Configurações**: WhatsApp e Instagram do studio, endereço, horário de abertura/fechamento, almoço, dias de atendimento, **novo PIN** (deixe em branco para manter o atual) e aviso mínimo para agendamentos no mesmo dia. Tudo reflete no site imediatamente.
+- **Sessão em memória**: o acesso expira em 12 horas ou ao recarregar a página; basta entrar novamente com o PIN.
 
 ---
 
@@ -61,8 +43,9 @@ Acesse pelo link no rodapé **"Área da profissional"** — PIN padrão: **`1234
 | Intervalo entre horários | 30 minutos |
 | Antecedência mínima para hoje | 30 minutos |
 | Cancelamento | Permitido para agendamentos futuros em aberto |
+| Fuso horário | America/Sao_Paulo |
 
-Um horário só é oferecido se o serviço **terminar antes do fechamento**, **não invadir o almoço** e **não sobrepor** nenhum agendamento ativo ou bloqueio.
+Um horário só é oferecido se o serviço **terminar até o fechamento**, **não invadir o almoço** e **não sobrepor** nenhum agendamento ativo ou bloqueio. As mesmas regras são validadas no servidor na hora de confirmar — não é só o navegador que decide.
 
 ### Serviços cadastrados
 
@@ -78,20 +61,78 @@ Um horário só é oferecido se o serviço **terminar antes do fechamento**, **n
 
 ---
 
-## ⚠️ Onde os agendamentos ficam salvos (leia antes de divulgar)
+## ☁️ Como funciona a agenda compartilhada
 
-Esta versão é **100% front-end**: os dados ficam no `localStorage` do navegador que fez o agendamento.
+```text
+Celular da cliente ─┐
+                    ├─► /api/agenda (Vercel Function) ─► Vercel Blob privado
+Computador/tablet ──┘      regras + concorrência           agenda/state.json
+       da profissional
+```
 
-- **No mesmo computador/tablet**: tudo funciona integrado — o que a cliente agenda some da agenda, aparece no painel da profissional, os bloqueios valem para todos etc.
-- **Entre dispositivos diferentes**: cada celular/navegador tem seu próprio armazenamento. Ou seja, um agendamento feito no celular da cliente **não aparece sozinho** no computador do studio.
+- **Front-end estático** (`index.html`, `css/`, `js/`, `shared/agenda-core.js`): a cliente e a profissional usam o mesmo site.
+- **API** (`api/agenda.js`): única porta de entrada. `GET /api/agenda` devolve o snapshot público (configuração sem PIN, serviços e **apenas intervalos ocupados**, sem nomes/telefones/e-mails). `POST /api/agenda` executa ações: `book`, `find`, `cancel`, `adminLogin`, `adminData`, `adminSetStatus`, `adminAddBlock`, `adminRemoveBlock`, `adminSaveConfig`, `adminResetConfig`.
+- **Regras compartilhadas** (`shared/agenda-core.js`): mesmas funções de disponibilidade e validação usadas no site e no servidor.
+- **Serviço** (`lib/agenda-service.js`): orquestra o estado, valida regras, autentica o painel e faz controle de concorrência.
+- **Armazenamento** (`lib/storage-blob.js`): um único JSON `agenda/state.json` em um **Vercel Blob privado** (`bella-agenda-dados`). Toda escrita usa `etag` + `ifMatch` (compare-and-swap): se duas pessoas tentarem reservar o mesmo horário ao mesmo tempo, só uma grava; a outra relê a agenda e recebe "horário indisponível". O código repete a operação automaticamente em conflitos.
+- **PIN e sessão**: PIN guardado como hash scrypt com sal (`pinHash`/`pinSalt`); login gera token HMAC-SHA256 com validade de 12 horas; tentativas erradas têm limite temporário (8 tentativas por IP a cada 10 minutos, por instância da função).
+- **Leitura sempre atual**: respostas com `Cache-Control: no-store`, leitura do Blob sem cache e atualização periódica no site (a cada 30 s e ao voltar para a aba).
 
-**Como usar na prática hoje (sem servidor):**
-1. **Modo quiosque**: deixe o site aberto no tablet/computador do studio; a cliente (ou você) agenda ali mesmo. A agenda fica 100% integrada nesse aparelho.
-2. **Divulgação com WhatsApp**: a cliente agenda no próprio celular, e o botão *"Enviar confirmação no WhatsApp"* manda os dados para o seu WhatsApp; você lança/confere no painel do studio.
+### Onde ficam os dados
 
-**Para produção com agenda compartilhada de verdade** (cada cliente agenda no celular e você vê tudo no seu): hospede o site (Netlify, Vercel, GitHub Pages) e troque a camada `js/store.js` por um backend (Firebase Firestore ou Supabase são os caminhos mais simples). O restante do código não precisa mudar, pois toda a regra de negócio está isolada no `Store`.
+- Os agendamentos, bloqueios, configuração e PIN com hash ficam no **Vercel Blob privado** do projeto, no arquivo `agenda/state.json`. Nada fica salvo no navegador da cliente.
+- O token de acesso ao Blob (`BLOB_READ_WRITE_TOKEN`) fica **somente no servidor** (variável de ambiente da Vercel e `.env.local`, que está no `.gitignore`). Ele nunca vai para o navegador.
+- O JSON de estado (com dados pessoais) não é público: só a API acessa o Blob pelo servidor. A cliente vê apenas os horários ocupados.
+- **Backup:** faça uma cópia do `agenda/state.json` periodicamente pelo painel do Vercel Blob (Store → `bella-agenda-dados`) antes de grandes mudanças.
+- **Privacidade/LGPD:** o site coleta nome, WhatsApp, e-mail opcional e observações para gerenciar o agendamento. Use os dados apenas para atendimento e combine sua política de privacidade com as clientes.
 
-> Limpar os dados do navegador apaga os agendamentos locais. Não há envio de e-mails/SMS nem cobrança — o pagamento é combinado no atendimento.
+---
+
+## ☁️ Publicação (Vercel)
+
+O projeto está conectado ao repositório do GitHub na Vercel: **todo push na branch `main` gera um novo deploy automático** em produção.
+
+- **Deploy manual (opcional)**, na pasta do projeto: `vercel --prod`
+- **Variável de ambiente necessária na Vercel:** `BLOB_READ_WRITE_TOKEN` (já configurada em Production, Preview e Development, vinculada ao store `bella-agenda-dados`). Se for recriar o projeto do zero, crie um Blob privado no painel da Vercel e conecte-o ao projeto.
+- **Variáveis opcionais:** `STUDIO_TZ` (fuso, padrão `America/Sao_Paulo`) e `AGENDA_BLOB_PATH` (caminho do JSON, padrão `agenda/state.json`).
+- Para atualizar o site: edite os arquivos, rode os testes, faça `git add -A`, `git commit -m "..."` e `git push`.
+- Ficam fora do deploy: `tests/`, `scripts/`, `README.md`, `PROMPT.md` e arquivos `.env*` (veja `.vercelignore`). `vercel.json` bloqueia o acesso público a `/lib/`, `/scripts/`, `package.json`, `package-lock.json` e `vercel.json`; `shared/agenda-core.js` é público de propósito (o navegador precisa dele).
+- Na primeira requisição à API, o estado inicial é criado automaticamente no Blob com o PIN padrão `1234`.
+
+---
+
+## 💻 Desenvolvimento local
+
+Pré-requisitos: **Node.js 22+** e Google Chrome (ou Edge/Chromium) para os testes de interface.
+
+```powershell
+cd manicure-studio
+npm install
+npm run dev
+# abra http://localhost:4173
+```
+
+`npm run dev` usa um servidor local que entrega o site e a mesma API `/api/agenda`, mas com **armazenamento em memória** — ideal para testar sem tocar nos dados de produção. O estado é reiniciado a cada vez que o servidor sobe.
+
+> Abrir o `index.html` direto como arquivo (`file://`) não funciona para agendar/consultar, porque a agenda depende da API. Use `npm run dev` ou o site publicado.
+
+### Testes automatizados
+
+```powershell
+npm test                 # unitários + ponta a ponta
+npm run test:unit        # só lógica de negócio, serviço e API
+npm run test:e2e         # só navegador (Chrome headless)
+```
+
+Ou pelo script PowerShell (usa Node + Chrome/Edge e mostra um resumo):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "tests\run-tests.ps1"
+```
+
+- **Unitários** (`tests/unit/`): 30 testes com `node:test` cobrindo datas/fuso, configuração, disponibilidade, almoço, antecedência, sobreposição, cancelamento, bloqueios, busca, hash de PIN, tokens, limite de login, concorrência (duas reservas simultâneas → uma vence), retry após conflito de escrita e a API HTTP.
+- **Ponta a ponta** (`tests/e2e/run-e2e.js`): 11 verificações no Chrome headless contra o servidor local com armazenamento em memória — carregamento do site, agendamento completo, snapshot público sem dados pessoais, bloqueio de reserva duplicada (409), segundo "aparelho" sem ver o horário reservado, login do painel, bloqueio/desbloqueio refletindo na agenda pública, salvar/restaurar configuração, cancelamento em "Meus agendamentos" e layout móvel em 390 px.
+- Se o Chrome/Edge não for encontrado, defina `CHROME_PATH` com o caminho do executável. Os testes nunca usam o Blob de produção.
 
 ---
 
@@ -100,61 +141,59 @@ Esta versão é **100% front-end**: os dados ficam no `localStorage` do navegado
 | O que mudar | Onde |
 |---|---|
 | Cores, fontes, espaçamentos | `css/style.css` → bloco `:root` (topo do arquivo) |
-| Serviços, preços e durações | `js/store.js` → `SERVICES` (preço em número, duração em minutos) |
-| WhatsApp, Instagram, endereço, horários, PIN | Painel da profissional → **Configurações** (ou `js/store.js` → `DEFAULT_CONFIG`) |
+| Serviços, preços e durações | `shared/agenda-core.js` → `SERVICES` (preço em número, duração em minutos) |
+| WhatsApp, Instagram, endereço, horários, dias, aviso, PIN | Painel da profissional → **Configurações** (padrões em `DEFAULT_CONFIG`, em `shared/agenda-core.js`) |
 | Textos, depoimentos, galeria | `index.html` |
-| Nome do studio | `index.html` (logo, título, rodapé) e `DEFAULT_CONFIG` em `js/store.js` |
+| Nome do studio | `index.html` (logo, título, rodapé) e `DEFAULT_CONFIG` em `shared/agenda-core.js` |
 
 **Observações:**
 - O WhatsApp deve ser cadastrado só com números, com DDI e DDD (ex.: `5511999999999`).
 - O link do Instagram e o endereço também são editáveis pelo painel.
 - As fontes (Playfair Display e Poppins) vêm do Google Fonts; sem internet o site usa fontes de reserva do sistema e continua funcionando normalmente.
 - A duração dos serviços deve ser múltipla de 15 minutos para combinar bem com o intervalo de 30 minutos.
-
----
-
-## ✅ Testes automatizados (opcional)
-
-Os testes rodam no Chrome sem precisar de Node.js:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "tests\run-tests.ps1"
-```
-
-Ou abra `tests/testes.html` e `tests/e2e.html` no navegador (o e2e precisa ser aberto com acesso a arquivos locais; o script já cuida disso).
-
-- `tests/testes.html` — **92 verificações** da camada de dados: horários, almoço, sobreposição, cancelamento, bloqueios, busca, validações e configuração.
-- `tests/e2e.html` — **106 verificações** navegando no site real: contratar serviço, escolher data/horário, validar formulário, confirmar, consultar/cancelar em "Meus agendamentos", login do painel, concluir/reabrir, bloquear/desbloquear e configurações.
-
-Para rodar o e2e manualmente no Chrome: `chrome --allow-file-access-from-files tests/e2e.html`.
+- Alterou `shared/agenda-core.js` ou os arquivos JS? Atualize os `?v=2` no fim do `index.html` para forçar os navegadores a baixar a versão nova.
 
 ---
 
 ## 📁 Estrutura do projeto
 
-```
+```text
 manicure-studio/
-├─ index.html              # Página única do site (vitrine + agendamento + modais)
-├─ css/style.css           # Estilos (tema rosé/vinho, responsivo)
+├─ index.html                 # Página única (vitrine + agendamento + modais)
+├─ css/style.css              # Estilos (tema rosé/vinho, responsivo)
 ├─ js/
-│  ├─ store.js             # Dados: serviços, configuração, agenda, disponibilidade
-│  ├─ app.js               # Site: vitrine, wizard de 4 passos, meus agendamentos
-│  └─ admin.js             # Painel da profissional
+│  ├─ store.js                # Cliente da API + snapshot público e consultas
+│  ├─ app.js                  # Site: vitrine, wizard de 4 passos, meus agendamentos
+│  └─ admin.js                # Painel da profissional
+├─ shared/
+│  └─ agenda-core.js          # Regras de negócio puras (navegador + servidor)
+├─ api/
+│  └─ agenda.js               # Função serverless /api/agenda
+├─ lib/
+│  ├─ agenda-service.js       # Serviço: estado, concorrência, autenticação
+│  ├─ storage-blob.js         # Persistência no Vercel Blob (etag/ifMatch)
+│  └─ storage-memory.js       # Armazenamento em memória (dev/testes)
+├─ scripts/
+│  └─ dev-server.js           # Servidor local de desenvolvimento
 ├─ tests/
-│  ├─ testes.html          # Testes unitários da camada de dados
-│  ├─ e2e.html             # Teste ponta a ponta da interface
-│  └─ run-tests.ps1        # Executa os dois no Chrome/Edge headless
-├─ .vscode/extensions.json # Sugestão da extensão Live Server
-├─ PROMPT.md               # Prompt completo do projeto (reutilizável)
-└─ README.md               # Este arquivo
+│  ├─ unit/                   # Testes node:test (core, service, api)
+│  ├─ e2e/run-e2e.js          # Teste ponta a ponta com Chrome headless
+│  └─ run-tests.ps1           # Atalho PowerShell para rodar tudo
+├─ package.json               # Dependências e scripts (npm run dev/test)
+├─ package-lock.json
+├─ vercel.json                # Bloqueia acesso público a arquivos internos
+├─ .vercelignore
+├─ .vscode/extensions.json    # Sugestão de extensões
+├─ PROMPT.md                  # Prompt do projeto (reutilizável)
+└─ README.md                  # Este arquivo
 ```
 
 ---
 
 ## 🔭 Próximos passos sugeridos
 
-1. **Backend compartilhado** (Firebase/Supabase) + publicação do site para a agenda valer entre celular da cliente e computador do studio.
-2. **Lembretes automáticos** no WhatsApp (24h e 2h antes) via API oficial ou automação.
-3. **Serviços editáveis pelo painel** (hoje ficam no `js/store.js`).
-4. **Sinal via Pix** para reduzir faltas e política de atraso/remarcação automática.
-5. **PWA** (instalar como aplicativo no celular) e relatório mensal de faturamento.
+1. **Lembretes automáticos** no WhatsApp (24h e 2h antes) via API oficial ou automação.
+2. **Serviços editáveis pelo painel** (hoje ficam em `shared/agenda-core.js`).
+3. **Sinal via Pix** para reduzir faltas e política de atraso/remarcação automática.
+4. **PWA** (instalar como aplicativo no celular) e relatório mensal de faturamento.
+5. **Exportação/backup pelo painel** e exclusão automática de agendamentos antigos (com aviso de retenção).

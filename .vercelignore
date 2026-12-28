@@ -1,7 +1,11 @@
 tests/
+scripts/
 README.md
 PROMPT.md
+.env*
 .git/
-.vscode/
 .gitignore
+.vercel/
 .vercelignore
+.vscode/
+node_modules/

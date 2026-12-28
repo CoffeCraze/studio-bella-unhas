@@ -2,6 +2,7 @@
    Studio Bella Unhas — admin.js
    Área da profissional: login por PIN, agenda do dia,
    próximos 7 dias, bloqueios de horário e configurações.
+   Todas as ações passam pela API /api/agenda (agenda compartilhada).
    ============================================================ */
 (function () {
   'use strict';
@@ -13,7 +14,10 @@
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
   var esc = App.esc;
 
+  var token = null;
   var authenticated = false;
+  var adminState = null; // { config, services, appointments, blocks, ... }
+  var loginBusy = false;
   var refs = {};
 
   var STATUS_LABEL = { agendado: 'Agendado', concluido: 'Concluído', cancelado: 'Cancelado' };
@@ -24,6 +28,7 @@
       login: $('#admin-login'),
       pin: $('#admin-pin'),
       erroPin: $('#erro-pin'),
+      loginBtn: $('#admin-login button[type="submit"]'),
       app: $('#admin-app'),
       kpis: $('#admin-kpis'),
       tabs: $$('.admin-tab', $('#modal-admin')),
@@ -57,16 +62,17 @@
     };
   }
 
+  /* ---------- Dados do painel ---------- */
+  function cfg() { return adminState ? adminState.config : S.getConfig(); }
+  function appts() { return adminState && Array.isArray(adminState.appointments) ? adminState.appointments : []; }
+  function blocks() { return adminState && Array.isArray(adminState.blocks) ? adminState.blocks : []; }
+
   /* ---------- Utilidades ---------- */
   function today() { return S.todayISO(); }
 
   function dateLabelShort(iso) {
     var d = S.fromISO(iso);
     return S.DAY_SHORT[d.getDay()] + ', ' + S.pad2(d.getDate()) + '/' + S.pad2(d.getMonth() + 1);
-  }
-
-  function activeOn(iso) {
-    return S.getAppointments().filter(function (a) { return a.date === iso && a.status !== 'cancelado'; });
   }
 
   function sortedByStart(list) {
@@ -83,11 +89,28 @@
     return 'https://wa.me/55' + phone + '?text=' + encodeURIComponent(msg);
   }
 
+  function applyAdminState(res) {
+    if (res && res.admin) adminState = res.admin;
+    else if (res && res.config && res.appointments) adminState = res;
+  }
+
+  function handleAuthError(err) {
+    if (err && (err.code === 'UNAUTHORIZED' || err.status === 401)) {
+      token = null;
+      authenticated = false;
+      adminState = null;
+      showLogin();
+      refs.erroPin.textContent = 'Sessão expirada. Entre novamente com o PIN.';
+      return true;
+    }
+    return false;
+  }
+
   /* ---------- KPIs ---------- */
   function renderKpis() {
     var t = today();
     var end = S.addDays(t, 6);
-    var all = S.getAppointments();
+    var all = appts();
     var todayActive = all.filter(function (a) { return a.date === t && a.status !== 'cancelado'; });
     var weekActive = all.filter(function (a) { return a.date >= t && a.date <= end && a.status !== 'cancelado'; });
     var revenue = weekActive.reduce(function (sum, a) { return sum + Number(a.price || 0); }, 0);
@@ -138,14 +161,14 @@
   function renderAgenda() {
     var iso = refs.admData.value;
     if (!iso || !S.isISO(iso)) { refs.admAgenda.innerHTML = ''; refs.admDiaTotal.textContent = ''; return; }
-    var list = sortedByStart(S.getAppointments().filter(function (a) { return a.date === iso; }));
+    var list = sortedByStart(appts().filter(function (a) { return a.date === iso; }));
     var active = list.filter(function (a) { return a.status !== 'cancelado'; });
     var total = active.reduce(function (sum, a) { return sum + Number(a.price || 0); }, 0);
     refs.admDiaTotal.textContent = S.capitalize(S.formatDateLong(iso).split(',')[0]) + ', ' + S.formatDateShort(iso) + ' · ' +
       active.length + (active.length === 1 ? ' atendimento' : ' atendimentos') + ' · ' + S.money(total);
 
     if (!list.length) {
-      var fechado = !S.isWorkday(iso, S.getConfig());
+      var fechado = !S.isWorkday(iso, cfg());
       refs.admAgenda.innerHTML = '<div class="empty-state"><strong>Nenhum agendamento neste dia</strong>' +
         (fechado ? 'Esse dia está fora dos dias de atendimento.' : 'Quando uma cliente agendar pelo site, o horário aparece aqui.') + '</div>';
       return;
@@ -156,7 +179,7 @@
   function renderProximos() {
     var t = today();
     var end = S.addDays(t, 6);
-    var list = S.getAppointments().filter(function (a) {
+    var list = appts().filter(function (a) {
       return a.date >= t && a.date <= end && a.status === 'agendado';
     }).sort(function (a, b) {
       var ka = a.date + a.start, kb = b.date + b.start;
@@ -177,7 +200,7 @@
 
   /* ---------- Bloqueios ---------- */
   function fillTimeSelects() {
-    var cfg = S.getConfig();
+    var c = cfg();
     var startOptions = [], endOptions = [];
     for (var m = 6 * 60; m <= 23 * 60; m += 30) startOptions.push(S.fromMin(m));
     for (var e = 6 * 60 + 30; e <= 23 * 60 + 30; e += 30) endOptions.push(S.fromMin(e));
@@ -186,7 +209,7 @@
     refs.bloqInicio.innerHTML = startOptions.map(function (t) { return '<option value="' + t + '">' + t + '</option>'; }).join('');
     refs.bloqFim.innerHTML = endOptions.map(function (t) { return '<option value="' + t + '">' + t + '</option>'; }).join('');
 
-    var defStart = startOptions.indexOf(prevStart) !== -1 ? prevStart : (startOptions.indexOf(cfg.openTime) !== -1 ? cfg.openTime : '09:00');
+    var defStart = startOptions.indexOf(prevStart) !== -1 ? prevStart : (startOptions.indexOf(c.openTime) !== -1 ? c.openTime : '09:00');
     refs.bloqInicio.value = defStart;
     var defEnd = S.fromMin(S.toMin(defStart) + 60);
     var hasEnd = endOptions.indexOf(defEnd) !== -1;
@@ -196,7 +219,7 @@
 
   function renderBlocks() {
     var t = today();
-    var list = S.getBlocks().filter(function (b) { return b.date >= t; }).sort(function (a, b) {
+    var list = blocks().filter(function (b) { return b.date >= t; }).sort(function (a, b) {
       var ka = a.date + a.start, kb = b.date + b.start;
       return ka < kb ? -1 : ka > kb ? 1 : 0;
     });
@@ -214,51 +237,58 @@
 
   /* ---------- Configurações ---------- */
   function fillConfigForm() {
-    var cfg = S.getConfig();
-    refs.cfgWhats.value = cfg.whatsapp;
-    refs.cfgInsta.value = cfg.instagram;
-    refs.cfgEndereco.value = cfg.address;
-    refs.cfgAbertura.value = cfg.openTime;
-    refs.cfgFechamento.value = cfg.closeTime;
-    refs.cfgAlmocoIni.value = cfg.lunchStart;
-    refs.cfgAlmocoFim.value = cfg.lunchEnd;
-    refs.cfgPin.value = cfg.pin;
-    refs.cfgAviso.value = cfg.minNoticeMin;
+    var c = cfg();
+    refs.cfgWhats.value = c.whatsapp;
+    refs.cfgInsta.value = c.instagram;
+    refs.cfgEndereco.value = c.address;
+    refs.cfgAbertura.value = c.openTime;
+    refs.cfgFechamento.value = c.closeTime;
+    refs.cfgAlmocoIni.value = c.lunchStart;
+    refs.cfgAlmocoFim.value = c.lunchEnd;
+    refs.cfgPin.value = ''; // o PIN atual nunca é enviado ao navegador
+    refs.cfgAviso.value = c.minNoticeMin;
     $$('input[type="checkbox"]', refs.cfgDias).forEach(function (cb) {
-      cb.checked = cfg.workdays.indexOf(Number(cb.value)) !== -1;
+      cb.checked = c.workdays.indexOf(Number(cb.value)) !== -1;
     });
   }
 
-  function saveConfigFromForm() {
+  async function saveConfigFromForm() {
+    var btn = refs.formConfig.querySelector('button[type="submit"]');
     var workdays = $$('input[type="checkbox"]', refs.cfgDias).filter(function (cb) { return cb.checked; }).map(function (cb) { return Number(cb.value); });
+    var patch = {
+      whatsapp: refs.cfgWhats.value,
+      instagram: refs.cfgInsta.value,
+      address: refs.cfgEndereco.value,
+      openTime: refs.cfgAbertura.value,
+      closeTime: refs.cfgFechamento.value,
+      lunchStart: refs.cfgAlmocoIni.value,
+      lunchEnd: refs.cfgAlmocoFim.value,
+      workdays: workdays,
+      minNoticeMin: refs.cfgAviso.value
+    };
+    var newPin = refs.cfgPin.value.trim();
+    if (newPin) patch.pin = newPin;
+    if (btn) btn.disabled = true;
     try {
-      S.saveConfig({
-        whatsapp: refs.cfgWhats.value,
-        instagram: refs.cfgInsta.value,
-        address: refs.cfgEndereco.value,
-        openTime: refs.cfgAbertura.value,
-        closeTime: refs.cfgFechamento.value,
-        lunchStart: refs.cfgAlmocoIni.value,
-        lunchEnd: refs.cfgAlmocoFim.value,
-        workdays: workdays,
-        pin: refs.cfgPin.value,
-        minNoticeMin: refs.cfgAviso.value
-      });
+      var res = await S.adminSaveConfig(token, patch);
+      applyAdminState(res);
       refs.erroConfig.textContent = '';
       App.toast('Configurações salvas com sucesso!', 'success');
-      fillConfigForm();
-      renderKpis();
-      renderProximos();
-      renderBlocks();
-      App.refresh();
+      renderAll();
+      await App.refresh({ local: true });
     } catch (err) {
-      refs.erroConfig.textContent = err.message;
-      App.toast(err.message, 'error');
+      if (!handleAuthError(err)) {
+        refs.erroConfig.textContent = err.message;
+        App.toast(err.message, 'error');
+      }
+    } finally {
+      if (btn) btn.disabled = false;
     }
   }
 
   /* ---------- Render geral ---------- */
   function renderAll() {
+    if (!adminState) return;
     if (!refs.admData.value) refs.admData.value = today();
     if (!refs.bloqData.value) refs.bloqData.value = today();
     refs.bloqData.min = today();
@@ -278,40 +308,79 @@
     refs.pin.value = '';
   }
 
-  function showApp() {
+  function showLoading() {
     refs.login.hidden = true;
     refs.app.hidden = false;
-    renderAll();
+    if (!adminState) {
+      refs.kpis.innerHTML = '<div class="kpi"><span>Carregando agenda…</span></div>';
+    }
+  }
+
+  async function loadAndShow() {
+    showLoading();
+    try {
+      var res = await S.adminData(token);
+      adminState = res;
+      // Mantém o snapshot público do site alinhado com o que o painel acabou de ler
+      S.applyAdminSnapshot(res);
+      refs.admData.value = refs.admData.value || today();
+      refs.bloqData.value = refs.bloqData.value || today();
+      renderAll();
+      if (App && typeof App.refresh === 'function') App.refresh({ local: true });
+      return true;
+    } catch (err) {
+      if (!handleAuthError(err)) {
+        App.toast(err.message, 'error');
+        if (refs.kpis) refs.kpis.innerHTML = '<div class="kpi"><span>Não foi possível carregar a agenda</span></div>';
+      }
+      return false;
+    }
   }
 
   function open() {
-    if (authenticated) showApp(); else showLogin();
     App.openModal('modal-admin');
-    if (authenticated) return;
+    if (authenticated && token) {
+      loadAndShow();
+      return;
+    }
+    showLogin();
     setTimeout(function () { refs.pin.focus(); }, 40);
   }
 
   /* ---------- Eventos ---------- */
   function bind() {
-    refs.login.addEventListener('submit', function (ev) {
+    refs.login.addEventListener('submit', async function (ev) {
       ev.preventDefault();
-      var cfg = S.getConfig();
       var typed = S.digits(refs.pin.value);
       if (!typed) { refs.erroPin.textContent = 'Digite o PIN de acesso.'; return; }
-      if (typed !== cfg.pin) {
-        refs.erroPin.textContent = 'PIN incorreto. Tente novamente.';
+      if (loginBusy) return;
+      loginBusy = true;
+      refs.loginBtn.disabled = true;
+      refs.loginBtn.textContent = 'Entrando…';
+      try {
+        var res = await S.adminLogin(typed);
+        token = res.token;
+        authenticated = true;
+        adminState = null;
+        refs.erroPin.textContent = '';
+        refs.pin.value = '';
+        await loadAndShow();
+        App.toast('Bem-vinda de volta!', 'success');
+      } catch (err) {
+        refs.erroPin.textContent = err.code === 'BAD_PIN' ? 'PIN incorreto. Tente novamente.' : err.message;
         refs.pin.value = '';
         refs.pin.focus();
-        return;
+      } finally {
+        loginBusy = false;
+        refs.loginBtn.disabled = false;
+        refs.loginBtn.textContent = 'Entrar';
       }
-      authenticated = true;
-      refs.erroPin.textContent = '';
-      showApp();
-      App.toast('Bem-vinda de volta!', 'success');
     });
 
     refs.sair.addEventListener('click', function () {
+      token = null;
       authenticated = false;
+      adminState = null;
       App.closeModal(refs.modal);
       showLogin();
       App.toast('Você saiu da área da profissional.');
@@ -340,24 +409,29 @@
       renderAgenda();
     });
 
-    refs.admAgenda.addEventListener('click', function (ev) {
+    refs.admAgenda.addEventListener('click', async function (ev) {
       var btn = ev.target.closest('button[data-status]');
-      if (!btn) return;
+      if (!btn || btn.disabled) return;
       var id = btn.getAttribute('data-id');
       var status = btn.getAttribute('data-status');
-      var appt = S.getAppointments().filter(function (a) { return a.id === id; })[0];
+      var appt = appts().filter(function (a) { return a.id === id; })[0];
       if (!appt) return;
       if (status === 'cancelado') {
         var ok = window.confirm('Cancelar o agendamento de ' + appt.clientName + ' (' + appt.serviceName + ', ' + appt.start + ')?\n\nO horário será liberado na agenda do site.');
         if (!ok) return;
       }
+      btn.disabled = true;
       try {
-        S.updateAppointmentStatus(id, status);
+        var res = await S.adminSetStatus(token, id, status);
+        applyAdminState(res);
         var msg = status === 'concluido' ? 'Atendimento marcado como concluído.' : status === 'cancelado' ? 'Agendamento cancelado e horário liberado.' : 'Agendamento reaberto.';
         App.toast(msg, 'success');
         renderAll();
-        App.refresh();
-      } catch (err) { App.toast(err.message, 'error'); }
+        await App.refresh({ local: true });
+      } catch (err) {
+        if (!handleAuthError(err)) App.toast(err.message, 'error');
+        if (btn.isConnected) btn.disabled = false;
+      }
     });
 
     refs.admProximos.addEventListener('click', function (ev) {
@@ -378,43 +452,49 @@
       }
     });
 
-    refs.formBloqueio.addEventListener('submit', function (ev) {
+    refs.formBloqueio.addEventListener('submit', async function (ev) {
       ev.preventDefault();
       refs.erroBloqueio.textContent = '';
+      var btn = refs.formBloqueio.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
       try {
-        var block = S.addBlock({
+        var res = await S.adminAddBlock(token, {
           date: refs.bloqData.value,
           start: refs.bloqInicio.value,
           end: refs.bloqFim.value,
           reason: refs.bloqMotivo.value
         });
+        applyAdminState(res);
+        var block = res.block;
         refs.bloqMotivo.value = '';
         App.toast('Horário bloqueado: ' + dateLabelShort(block.date) + ' das ' + block.start + ' às ' + block.end + '.', 'success');
-        renderBlocks();
-        renderProximos();
-        renderKpis();
-        if (refs.admData.value === block.date) renderAgenda();
-        App.refresh();
+        renderAll();
+        await App.refresh({ local: true });
       } catch (err) {
-        refs.erroBloqueio.textContent = err.message;
-        App.toast(err.message, 'error');
+        if (!handleAuthError(err)) {
+          refs.erroBloqueio.textContent = err.message;
+          App.toast(err.message, 'error');
+        }
+      } finally {
+        if (btn) btn.disabled = false;
       }
     });
 
-    refs.admBloqueios.addEventListener('click', function (ev) {
+    refs.admBloqueios.addEventListener('click', async function (ev) {
       var btn = ev.target.closest('[data-remover-bloqueio]');
-      if (!btn) return;
+      if (!btn || btn.disabled) return;
       var id = btn.getAttribute('data-remover-bloqueio');
+      btn.disabled = true;
       try {
-        var block = S.getBlocks().filter(function (b) { return b.id === id; })[0];
-        S.removeBlock(id);
+        var res = await S.adminRemoveBlock(token, id);
+        applyAdminState(res);
         App.toast('Bloqueio removido. Os horários voltaram a ficar disponíveis.', 'success');
-        renderBlocks();
-        if (block && refs.admData.value === block.date) renderAgenda();
-        renderProximos();
-        renderKpis();
-        App.refresh();
-      } catch (err) { App.toast(err.message, 'error'); }
+        renderAll();
+        await App.refresh({ local: true });
+      } catch (err) {
+        if (!handleAuthError(err)) App.toast(err.message, 'error');
+        if (btn.isConnected) btn.disabled = false;
+      }
     });
 
     // Configurações
@@ -423,16 +503,26 @@
       saveConfigFromForm();
     });
 
-    refs.cfgRestaurar.addEventListener('click', function () {
+    refs.cfgRestaurar.addEventListener('click', async function () {
       var ok = window.confirm('Restaurar as configurações padrão?\n\nWhatsApp, PIN, horários e dias de atendimento voltam ao original. Agendamentos e bloqueios não são afetados.');
       if (!ok) return;
-      S.resetConfig();
-      refs.erroConfig.textContent = '';
-      fillConfigForm();
-      fillTimeSelects();
-      renderAll();
-      App.refresh();
-      App.toast('Configurações restauradas para o padrão.', 'success');
+      if (refs.cfgRestaurar.disabled) return;
+      refs.cfgRestaurar.disabled = true;
+      try {
+        var res = await S.adminResetConfig(token);
+        applyAdminState(res);
+        refs.erroConfig.textContent = '';
+        renderAll();
+        await App.refresh({ local: true });
+        App.toast('Configurações restauradas para o padrão.', 'success');
+      } catch (err) {
+        if (!handleAuthError(err)) {
+          refs.erroConfig.textContent = err.message;
+          App.toast(err.message, 'error');
+        }
+      } finally {
+        refs.cfgRestaurar.disabled = false;
+      }
     });
   }
 

@@ -1,9 +1,9 @@
 # Dependências e artefatos locais
 node_modules/
+.env*
 .vercel/
 .vercel
 *.log
-.env*
 Thumbs.db
 .DS_Store
 

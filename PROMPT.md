@@ -1,6 +1,8 @@
 # 📝 Prompt do projeto — Site de Manicure com Agenda Integrada
 
-Use o **Prompt principal** abaixo em qualquer ferramenta de IA que gere código (VS Code + Copilot/Claude/Cursor/ChatGPT, Gemini etc.) para criar (ou recriar) este projeto do zero. Depois há uma **versão curta** para conversas rápidas e um **prompt de evolução** para quem quiser colocar a agenda em um servidor de verdade.
+Use o **Prompt principal** abaixo em qualquer ferramenta de IA que gere código (VS Code + Copilot/Claude/Cursor/ChatGPT, Gemini etc.) para criar (ou recriar) a base do projeto do zero. Depois há uma **versão curta** para conversas rápidas e um **prompt de evolução** (já implementado na versão atual) para colocar a agenda em um servidor compartilhado de verdade.
+
+> **Estado atual do projeto (v2):** o site publicado usa **Vercel Functions + Vercel Blob privado** para a agenda compartilhada entre dispositivos, com as regras em `shared/agenda-core.js`, API em `api/agenda.js`, persistência em `lib/storage-blob.js` (concorrência por `etag`/`ifMatch`), PIN com hash, testes unitários (`node:test`) e E2E (`puppeteer-core`). O prompt principal abaixo descreve a base front-end/localStorage; o prompt de evolução descreve a arquitetura que está no ar hoje. Veja o [`README.md`](README.md) para o estado real.
 
 ---
 
@@ -102,10 +104,20 @@ Crie um site completo em HTML, CSS e JavaScript puros (sem frameworks, funcionan
 
 ---
 
-## 🚀 Prompt de evolução (para agenda compartilhada entre dispositivos)
+## 🚀 Prompt de evolução (agenda compartilhada entre dispositivos — implementado na v2)
 
 ```text
-Neste projeto de site de manicure (manicure-studio), substitua a persistência em localStorage do arquivo js/store.js por um backend compartilhado usando Supabase (Postgres + API REST): tabelas appointments, blocks e settings, com as mesmas regras de disponibilidade validadas também no servidor (função RPC "create_appointment" que bloqueia sobreposição e horários fechados). Mantenha as mesmas funções públicas do Store e o restante do código sem mudanças. O painel da profissional deve entrar com e-mail/senha (Supabase Auth) em vez de PIN. Inclua o SQL de criação das tabelas, políticas de acesso (leitura pública apenas do necessário; escrita de agendamento via RPC; blocks/settings somente para usuária autenticada) e instruções de deploy no README. Não inclua chaves secretas no front-end.
+Neste projeto de site de manicure (manicure-studio), evoluia agenda para ser compartilhada de verdade entre celular da cliente e computador da profissional, mantendo o visual e o fluxo atuais. Use Vercel Functions (Node.js, CommonJS) e Vercel Blob privado (um único JSON com todo o estado), sem exigir login/termos de terceiros e sem expor chaves no front-end.
+
+Requisitos:
+1. Extraia as regras puras de disponibilidade, validação, criação/cancelamento de agendamento, bloqueios, busca e configuração para shared/agenda-core.js (UMD: window.AgendaCore no navegador e module.exports no Node), com "agora" injetável e suporte a fuso (padrão America/Sao_Paulo).
+2. Crie api/agenda.js: GET /api/agenda devolve snapshot público { config sem PIN, services, busy: [{date,start,end}] sem dados pessoais, now, timezone }; POST com action book, find, cancel, adminLogin, adminData, adminSetStatus, adminAddBlock, adminRemoveBlock, adminSaveConfig e adminResetConfig. Respostas sempre com Cache-Control: no-store. Limite o tamanho do body e trate erros com códigos (SLOT_TAKEN 409, UNAUTHORIZED 401, BAD_PIN 401, RATE_LIMIT 429 etc.).
+3. Persistência em lib/storage-blob.js usando @vercel/blob privado (allowOverwrite + ifMatch/etag; retry com releitura em BlobPreconditionFailedError), garantindo que duas reservas simultâneas no mesmo horário nunca sejam gravadas: uma vence e a outra recebe SLOT_TAKEN. Criação inicial atômica do JSON. Para testes/dev, lib/storage-memory.js com o mesmo contrato.
+4. Serviço em lib/agenda-service.js: PIN inicial 1234 guardado só como hash scrypt + sal; login gera token HMAC-SHA256 com expiração (~12h); limite de tentativas de login; nunca devolver pinHash, pinSalt, secret ou PIN atual em snapshots; configuração admin nunca inclui o PIN atual, e o campo de novo PIN é opcional.
+5. Reescreva js/store.js como cliente leve da API: snapshot público em memória, consultas síncronas (getConfig, getAvailableSlots, dayStatus, nextAvailableSlot...) e ações assíncronas (load, book, find, cancel, adminLogin, adminData, adminSetStatus, adminAddBlock, adminRemoveBlock, adminSaveConfig, adminResetConfig), com offset de relógio pelo now do servidor e envio do token em Authorization: Bearer.
+6. Refatore js/app.js e js/admin.js para assíncrono: estados de carregando/desabilitado, tratamento de SLOT_TAKEN recarregando o snapshot e voltando ao passo 2, reload após mutações, polling a cada 30 s + visibilitychange, sessão expirada voltando ao login, e confirmação de que a agenda de outro aparelho reflete o que foi feito no painel.
+7. Crie scripts/dev-server.js (estático + /api/agenda com armazenamento em memória) e npm scripts. Testes: unidade com node:test (regras, concorrência/CAS, hash de PIN, tokens, API) e E2E com puppeteer-core no Chrome/Edge contra o dev-server (agendamento real, 409 em duplicidade, segundo navegador sem ver o horário, login admin, bloqueio, configuração/restauração, cancelamento e layout móvel 390px). Tudo deve passar com npm test.
+8. Atualize README.md (arquitetura, onde ficam os dados, deploy, testes, backup) e PROMPT.md. Não faça commit de .env.local. Verifique em produção com GET público sem dados sensíveis, login admin e, se precisar, um agendamento de teste cancelado em seguida.
 ```
 
 ---
@@ -115,4 +127,5 @@ Neste projeto de site de manicure (manicure-studio), substitua a persistência e
 - **Cole o prompt principal inteiro** em uma ferramenta que consiga criar/editar arquivos na pasta do projeto (VS Code com agente de código, Cursor, Claude Code etc.). Peça para ela salvar em `manicure-studio/` e abrir o `index.html` no final.
 - Se a resposta vier incompleta, peça **uma etapa por vez**: "agora o painel admin", "agora os testes da disponibilidade".
 - Depois de gerar, **teste os critérios de aceite** na ordem — eles cobrem os erros mais comuns (sobreposição de horários, almoço, cancelamento e PIN).
-- Para personalizar o resultado: cores em `css/style.css` (`:root`), serviços em `js/store.js` (`SERVICES`) e contato/horários pelo próprio painel.
+- Para personalizar o resultado: cores em `css/style.css` (`:root`), serviços em `shared/agenda-core.js` (`SERVICES`) e contato/horários pelo próprio painel.
+- Para a agenda compartilhada (versão atual), rode `npm install`, `npm run dev` e `npm test`; o deploy é automático na Vercel a cada push na `main`.
