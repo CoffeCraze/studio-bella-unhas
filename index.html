@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Studio Bella Unhas — manicure, pedicure, esmaltação em gel e nail design com agendamento online. Escolha o serviço, o dia e o horário em poucos cliques.">
+  <meta name="theme-color" content="#7a2e45">
+  <title>Studio Bella Unhas — Manicure &amp; Nail Design | Agendamento Online</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%237a2e45'/%3E%3Cpath d='M32 14c9 10 15 17 15 25a15 15 0 0 1-30 0c0-8 6-15 15-25z' fill='%23f6dcd3'/%3E%3Ccircle cx='26' cy='38' r='4' fill='%23e8a598'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#agendamento">Ir para o agendamento</a>
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="#inicio" aria-label="Studio Bella Unhas — início">
+        <span class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="20" fill="currentColor"/><path d="M20 9c5.6 6.2 9.3 10.7 9.3 15.6a9.3 9.3 0 0 1-18.6 0c0-4.9 3.7-9.4 9.3-15.6z" fill="#fbeae4"/><rect x="16" y="6" width="8" height="6" rx="2" fill="#e8a598"/></svg>
+        </span>
+        <span class="logo-text">Studio <strong>Bella</strong><small>unhas &amp; nail design</small></span>
+      </a>
+
+      <nav class="nav" id="nav-principal" aria-label="Navegação principal">
+        <a href="#inicio">Início</a>
+        <a href="#servicos">Serviços</a>
+        <a href="#agendamento">Agendamento</a>
+        <a href="#trabalhos">Trabalhos</a>
+        <a href="#contato">Contato</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn-primary btn-sm header-cta" href="#agendamento">Agendar horário</a>
+        <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="nav-principal">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===================== HERO ===================== -->
+    <section class="hero" id="inicio">
+      <div class="hero-blob hero-blob-1" aria-hidden="true"></div>
+      <div class="hero-blob hero-blob-2" aria-hidden="true"></div>
+
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot"></span> Manicure &amp; Nail Design</p>
+          <h1>Unhas impecáveis, <em>tempo só seu.</em></h1>
+          <p class="hero-desc">Cuidado artesanal, produtos de alta qualidade e um cantinho pensado para você relaxar. Escolha o serviço, veja os horários livres e agende online em menos de um minuto.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="#agendamento">Agendar meu horário</a>
+            <a class="btn btn-ghost btn-lg" href="#servicos">Ver serviços e valores</a>
+          </div>
+          <ul class="hero-trust" aria-label="Diferenciais">
+            <li><strong>+8 anos</strong><span>de experiência</span></li>
+            <li><strong>Materiais</strong><span>esterilizados</span></li>
+            <li><strong>Agenda</strong><span>online 24h</span></li>
+          </ul>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-card">
+            <div class="hero-card-top">
+              <span class="hero-card-dot"></span>
+              <span>Agenda aberta</span>
+            </div>
+            <div class="hero-nails">
+              <svg viewBox="0 0 360 300" role="presentation">
+                <defs>
+                  <linearGradient id="gNude" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7dfd4"/><stop offset="1" stop-color="#eab9a8"/></linearGradient>
+                  <linearGradient id="gRose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e7a298"/><stop offset="1" stop-color="#c56b72"/></linearGradient>
+                  <linearGradient id="gWine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9b4358"/><stop offset="1" stop-color="#5f1f32"/></linearGradient>
+                </defs>
+                <rect x="52" y="86" width="66" height="132" rx="33" fill="url(#gNude)" transform="rotate(-14 85 152)"/>
+                <rect x="140" y="52" width="72" height="150" rx="36" fill="url(#gRose)" transform="rotate(-2 176 127)"/>
+                <rect x="228" y="92" width="66" height="132" rx="33" fill="url(#gWine)" transform="rotate(12 261 158)"/>
+                <ellipse cx="70" cy="118" rx="9" ry="24" fill="#ffffff" opacity=".45" transform="rotate(-14 70 118)"/>
+                <ellipse cx="160" cy="84" rx="10" ry="27" fill="#ffffff" opacity=".4" transform="rotate(-2 160 84)"/>
+                <ellipse cx="248" cy="122" rx="9" ry="24" fill="#ffffff" opacity=".3" transform="rotate(12 248 122)"/>
+                <path d="M40 246c52-22 104 18 160-2s96-8 126 10" fill="none" stroke="#d9a79c" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+                <path d="M300 40l6 14 14 6-14 6-6 14-6-14-14-6 14-6z" fill="#d8a85a"/>
+                <path d="M44 56l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="#d9a79c"/>
+              </svg>
+            </div>
+            <div class="hero-card-foot">
+              <span class="hero-card-label">Próximo horário livre</span>
+              <strong id="hero-proxima">Consultando agenda…</strong>
+            </div>
+          </div>
+          <div class="hero-pill hero-pill-1">✦ Esmaltação em gel de longa duração</div>
+          <div class="hero-pill hero-pill-2">♡ Atendimento com hora marcada</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SERVIÇOS ===================== -->
+    <section class="section" id="servicos">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow"><span class="eyebrow-dot"></span> Serviços &amp; valores</p>
+          <h2>Escolha o cuidado <em>ideal para você</em></h2>
+          <p class="section-desc">Preços transparentes e duração real de cada serviço — a agenda do site já considera o tempo certinho de cada procedimento.</p>
+        </div>
+        <div class="services-grid" id="lista-servicos" aria-live="polite"></div>
+        <p class="services-note">* Valores de referência. Serviços extras (remoção, reparos ou decorações mais elaboradas) podem ser combinados na hora, sem surpresa.</p>
+      </div>
+    </section>
+
+    <!-- ===================== AGENDAMENTO ===================== -->
+    <section class="section section-alt" id="agendamento">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow"><span class="eyebrow-dot"></span> Agendamento online</p>
+          <h2>Reserve seu horário em <em>4 passos simples</em></h2>
+          <p class="section-desc">Os horários ocupados somem da lista na hora. Ao confirmar, você recebe um código de atendimento e ainda pode enviar a confirmação pelo WhatsApp.</p>
+        </div>
+
+        <div class="booking-layout">
+          <!-- WIZARD -->
+          <div class="booking-card">
+            <ol class="stepper" id="stepper" aria-label="Etapas do agendamento">
+              <li class="step is-active" data-step="1"><span class="step-num">1</span><span class="step-label">Serviço</span></li>
+              <li class="step" data-step="2"><span class="step-num">2</span><span class="step-label">Data e horário</span></li>
+              <li class="step" data-step="3"><span class="step-num">3</span><span class="step-label">Seus dados</span></li>
+              <li class="step" data-step="4"><span class="step-num">4</span><span class="step-label">Confirmação</span></li>
+            </ol>
+
+            <!-- PASSO 1 -->
+            <div class="step-panel" data-panel="1">
+              <h3 class="panel-title">Qual serviço você deseja?</h3>
+              <div class="service-options" id="opcoes-servico" role="radiogroup" aria-label="Escolha do serviço"></div>
+            </div>
+
+            <!-- PASSO 2 -->
+            <div class="step-panel" data-panel="2" hidden>
+              <h3 class="panel-title">Escolha o dia</h3>
+              <div class="calendar">
+                <div class="calendar-head">
+                  <button type="button" class="cal-nav" id="cal-prev" aria-label="Mês anterior">‹</button>
+                  <strong id="cal-mes" aria-live="polite">—</strong>
+                  <button type="button" class="cal-nav" id="cal-next" aria-label="Próximo mês">›</button>
+                </div>
+                <div class="calendar-weekdays" aria-hidden="true">
+                  <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
+                </div>
+                <div class="calendar-days" id="cal-dias" role="grid" aria-label="Dias do mês"></div>
+                <div class="calendar-legend">
+                  <span><i class="dot dot-free"></i> Horário livre</span>
+                  <span><i class="dot dot-lotado"></i> Lotado</span>
+                  <span><i class="dot dot-closed"></i> Fechado</span>
+                </div>
+              </div>
+
+              <h3 class="panel-title panel-title-gap">Horários disponíveis <small id="horarios-data"></small></h3>
+              <div class="slots" id="lista-horarios" role="group" aria-label="Horários disponíveis"></div>
+              <p class="empty-msg" id="aviso-horarios" hidden></p>
+            </div>
+
+            <!-- PASSO 3 -->
+            <div class="step-panel" data-panel="3" hidden>
+              <h3 class="panel-title">Só falta você!</h3>
+              <form class="client-form" id="form-cliente" novalidate>
+                <div class="field">
+                  <label for="cli-nome">Nome completo *</label>
+                  <input type="text" id="cli-nome" name="nome" autocomplete="name" placeholder="Ex.: Maria Silva" maxlength="80" required>
+                  <small class="field-error" id="erro-nome"></small>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="cli-whats">WhatsApp *</label>
+                    <input type="tel" id="cli-whats" name="whatsapp" inputmode="numeric" autocomplete="tel" placeholder="(11) 99999-9999" maxlength="16" required>
+                    <small class="field-error" id="erro-whats"></small>
+                  </div>
+                  <div class="field">
+                    <label for="cli-email">E-mail <span class="opt">(opcional)</span></label>
+                    <input type="email" id="cli-email" name="email" autocomplete="email" placeholder="voce@email.com" maxlength="120">
+                    <small class="field-error" id="erro-email"></small>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="cli-obs">Observações <span class="opt">(opcional)</span></label>
+                  <textarea id="cli-obs" name="obs" rows="2" maxlength="240" placeholder="Ex.: preferência de cor, unha encravada, primeira vez no studio…"></textarea>
+                </div>
+                <label class="check-field">
+                  <input type="checkbox" id="cli-consent">
+                  <span>Autorizo o contato do studio pelo WhatsApp informado para confirmar e lembrar deste agendamento. *</span>
+                </label>
+                <small class="field-error" id="erro-consent"></small>
+              </form>
+            </div>
+
+            <!-- PASSO 4 -->
+            <div class="step-panel step-success" data-panel="4" hidden>
+              <div class="success-icon" aria-hidden="true">
+                <svg viewBox="0 0 52 52" width="52" height="52"><circle cx="26" cy="26" r="24" fill="#e9f5ee"/><path d="M15 27l7.5 7.5L37 19" fill="none" stroke="#2e8b57" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <h3 class="panel-title" id="sucesso-titulo">Agendamento confirmado!</h3>
+              <p class="success-text" id="sucesso-texto"></p>
+              <div class="success-details" id="sucesso-detalhes"></div>
+              <div class="success-actions">
+                <a class="btn btn-whats" id="btn-whats-confirmar" target="_blank" rel="noopener">Enviar confirmação no WhatsApp</a>
+                <button type="button" class="btn btn-ghost" id="btn-novo-agendamento">Fazer outro agendamento</button>
+              </div>
+              <p class="success-note">Guarde o código acima. Para remarcar ou cancelar, use <strong>“Meus agendamentos”</strong> com seu WhatsApp ou código.</p>
+            </div>
+
+            <div class="step-nav" id="step-nav">
+              <button type="button" class="btn btn-ghost" id="btn-voltar" hidden>← Voltar</button>
+              <button type="button" class="btn btn-primary" id="btn-continuar" disabled>Continuar →</button>
+            </div>
+          </div>
+
+          <!-- ASIDE RESUMO -->
+          <aside class="booking-aside">
+            <div class="summary-card">
+              <h3>Resumo do agendamento</h3>
+              <div id="resumo-conteudo">
+                <p class="summary-empty">Escolha um serviço para começar. O resumo aparece aqui em tempo real.</p>
+              </div>
+            </div>
+
+            <div class="side-card">
+              <h4>Já tem um agendamento?</h4>
+              <p>Consulte, veja os detalhes ou cancele usando seu WhatsApp ou o código de atendimento.</p>
+              <button type="button" class="btn btn-outline btn-block" id="btn-abrir-meus">Meus agendamentos</button>
+            </div>
+
+            <div class="side-card side-card-info">
+              <h4>Como funciona</h4>
+              <ul class="info-list">
+                <li>Atendimento com hora marcada, de terça a sábado.</li>
+                <li>Horário de almoço: 12h às 13h.</li>
+                <li>Chegue com 5 minutos de folga — se precisar remarcar, avise com 4h de antecedência.</li>
+                <li>Tolerância de 15 minutos após o horário marcado.</li>
+              </ul>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TRABALHOS / DEPOIMENTOS ===================== -->
+    <section class="section" id="trabalhos">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow"><span class="eyebrow-dot"></span> Trabalhos &amp; depoimentos</p>
+          <h2>Um pouco do que <em>sai daqui</em></h2>
+          <p class="section-desc">Do clássico delicado ao design autoral: cada unha é feita sob medida para o seu estilo.</p>
+        </div>
+
+        <div class="gallery">
+          <article class="gallery-item g-nude">
+            <div class="gallery-swatch"><span></span><span></span><span></span><span></span></div>
+            <h3>Nude delicado</h3><p>Clássica + francesinha fina</p>
+          </article>
+          <article class="gallery-item g-rose">
+            <div class="gallery-swatch"><span></span><span></span><span></span><span></span></div>
+            <h3>Rosé romântico</h3><p>Esmaltação em gel</p>
+          </article>
+          <article class="gallery-item g-wine">
+            <div class="gallery-swatch"><span></span><span></span><span></span><span></span></div>
+            <h3>Vermelho clássico</h3><p>Manicure tradicional</p>
+          </article>
+          <article class="gallery-item g-pearl">
+            <div class="gallery-swatch"><span></span><span></span><span></span><span></span></div>
+            <h3>Efeito perolado</h3><p>Nail design autoral</p>
+          </article>
+          <article class="gallery-item g-french">
+            <div class="gallery-swatch"><span></span><span></span><span></span><span></span></div>
+            <h3>Francesinha reinventada</h3><p>Traço fino + glitter</p>
+          </article>
+          <article class="gallery-item g-terra">
+            <div class="gallery-swatch"><span></span><span></span><span></span><span></span></div>
+            <h3>Terracota &amp; dourado</h3><p>Alongamento em fibra</p>
+          </article>
+        </div>
+
+        <div class="testimonials">
+          <figure class="testimonial">
+            <blockquote>“Agendei pelo site em dois minutos, no horário que eu precisava. Saí com as unhas perfeitas e o esmalte durou semanas!”</blockquote>
+            <figcaption><strong>Camila R.</strong><span>Esmaltação em gel</span></figcaption>
+          </figure>
+          <figure class="testimonial">
+            <blockquote>“Ambiente super acolhedor e cuidado com cada detalhe. A agenda online facilita muito a vida de quem tem rotina corrida.”</blockquote>
+            <figcaption><strong>Patrícia M.</strong><span>Combo mãos e pés</span></figcaption>
+          </figure>
+          <figure class="testimonial">
+            <blockquote>“Amo o resultado dos alongamentos! Ficou natural do jeito que eu queria e o formato durou semanas sem quebrar.”</blockquote>
+            <figcaption><strong>Juliana S.</strong><span>Alongamento em fibra</span></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== CONTATO ===================== -->
+    <section class="section section-alt" id="contato">
+      <div class="container contact-grid">
+        <div class="contact-copy">
+          <p class="eyebrow"><span class="eyebrow-dot"></span> Vamos conversar?</p>
+          <h2>Ficou com alguma <em>dúvida?</em></h2>
+          <p class="section-desc">Fale com o studio pelo WhatsApp ou acompanhe os trabalhos no Instagram. O jeito mais rápido de garantir seu horário continua sendo pelo agendamento online.</p>
+
+          <ul class="contact-list">
+            <li>
+              <span class="contact-ico" aria-hidden="true">✆</span>
+              <div><strong>WhatsApp</strong><a data-whatsapp-link data-whatsapp-texto href="#">—</a></div>
+            </li>
+            <li>
+              <span class="contact-ico" aria-hidden="true">◎</span>
+              <div><strong>Instagram</strong><a data-instagram-link href="#" target="_blank" rel="noopener">—</a></div>
+            </li>
+            <li>
+              <span class="contact-ico" aria-hidden="true">⌖</span>
+              <div><strong>Endereço</strong><span data-endereco>—</span></div>
+            </li>
+            <li>
+              <span class="contact-ico" aria-hidden="true">◷</span>
+              <div><strong>Horário de atendimento</strong><span data-horarios>—</span></div>
+            </li>
+          </ul>
+
+          <a class="btn btn-whats" data-whatsapp-link data-whatsapp-texto target="_blank" rel="noopener" href="#">Chamar no WhatsApp</a>
+        </div>
+
+        <div class="contact-card">
+          <h3>Prefere ir direto ao ponto?</h3>
+          <p>Escolha o serviço e reserve agora mesmo — os horários disponíveis são atualizados em tempo real.</p>
+          <a class="btn btn-primary btn-lg btn-block" href="#agendamento">Abrir a agenda</a>
+          <div class="contact-card-divider"></div>
+          <h4>Antes de vir</h4>
+          <ul class="info-list">
+            <li>Traga referências de cor/formato se tiver em mente.</li>
+            <li>Venha com as unhas limpas e sem esmalte (exceto para manutenção).</li>
+            <li>Pagamento em dinheiro, Pix ou cartão.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <a class="logo logo-light" href="#inicio" aria-label="Studio Bella Unhas — início">
+          <span class="logo-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" width="36" height="36"><circle cx="20" cy="20" r="20" fill="currentColor"/><path d="M20 9c5.6 6.2 9.3 10.7 9.3 15.6a9.3 9.3 0 0 1-18.6 0c0-4.9 3.7-9.4 9.3-15.6z" fill="#fbeae4"/><rect x="16" y="6" width="8" height="6" rx="2" fill="#e8a598"/></svg>
+          </span>
+          <span class="logo-text">Studio <strong>Bella</strong><small>unhas &amp; nail design</small></span>
+        </a>
+        <p>Beleza, cuidado e autoestima na ponta dos dedos.</p>
+      </div>
+      <nav class="footer-nav" aria-label="Links do rodapé">
+        <a href="#servicos">Serviços</a>
+        <a href="#agendamento">Agendamento</a>
+        <a href="#trabalhos">Trabalhos</a>
+        <a href="#contato">Contato</a>
+      </nav>
+      <div class="footer-meta">
+        <p>© <span id="ano-atual">2026</span> Studio Bella Unhas. Todos os direitos reservados.</p>
+        <button type="button" class="link-btn" id="btn-admin">Área da profissional</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Botão flutuante do WhatsApp -->
+  <a class="whats-float" data-whatsapp-link target="_blank" rel="noopener" href="#" aria-label="Falar com o studio no WhatsApp">
+    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M16 3C8.8 3 3 8.7 3 15.8c0 2.3.6 4.4 1.7 6.3L3 29l7.1-1.7c1.8 1 3.8 1.5 5.9 1.5 7.2 0 13-5.7 13-12.8S23.2 3 16 3zm0 23.4c-1.9 0-3.7-.5-5.3-1.4l-.4-.2-4.2 1 1.1-4-.3-.4a10.4 10.4 0 0 1-1.7-5.6C5.2 9.9 10 5.2 16 5.2s10.8 4.7 10.8 10.6S22 26.4 16 26.4zm6-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.8 8.8 0 0 1-2.6-1.6 9.8 9.8 0 0 1-1.8-2.2c-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.4.3-.6s0-.4 0-.6-.7-1.7-1-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.4-1.2 1.1-1.2 2.8s1.2 3.3 1.4 3.5c.2.2 2.4 3.7 5.9 5.1.8.4 1.5.6 2 .8.8.3 1.6.2 2.2.1.7-.1 1.9-.8 2.2-1.6.3-.8.3-1.4.2-1.6s-.3-.2-.6-.4z"/></svg>
+  </a>
+
+  <!-- ===================== MODAL: MEUS AGENDAMENTOS ===================== -->
+  <div class="modal" id="modal-meus" role="dialog" aria-modal="true" aria-labelledby="titulo-meus" hidden>
+    <div class="modal-overlay" data-fechar-modal></div>
+    <div class="modal-card">
+      <header class="modal-head">
+        <h2 id="titulo-meus">Meus agendamentos</h2>
+        <button type="button" class="modal-close" data-fechar-modal aria-label="Fechar">×</button>
+      </header>
+      <div class="modal-body">
+        <p class="modal-hint">Digite o seu WhatsApp ou o código de atendimento (ex.: BL-4K9X2A) para localizar seus horários.</p>
+        <form class="search-form" id="form-buscar-meus" novalidate>
+          <input type="text" id="busca-meus" placeholder="WhatsApp ou código" maxlength="20" autocomplete="off" aria-label="WhatsApp ou código de atendimento">
+          <button type="submit" class="btn btn-primary">Buscar</button>
+        </form>
+        <div id="resultado-meus" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: ÁREA DA PROFISSIONAL ===================== -->
+  <div class="modal" id="modal-admin" role="dialog" aria-modal="true" aria-labelledby="titulo-admin" hidden>
+    <div class="modal-overlay" data-fechar-modal></div>
+    <div class="modal-card modal-card-lg">
+      <header class="modal-head">
+        <h2 id="titulo-admin">Área da profissional</h2>
+        <button type="button" class="modal-close" data-fechar-modal aria-label="Fechar">×</button>
+      </header>
+      <div class="modal-body">
+        <!-- Login -->
+        <form class="admin-login" id="admin-login" novalidate>
+          <div class="admin-lock" aria-hidden="true">🔒</div>
+          <h3>Acesso restrito</h3>
+          <p>Digite o PIN para gerenciar a agenda, os bloqueios de horário e as configurações do studio.</p>
+          <div class="admin-login-row">
+            <input type="password" id="admin-pin" inputmode="numeric" maxlength="8" placeholder="PIN de acesso" autocomplete="off" aria-label="PIN de acesso">
+            <button type="submit" class="btn btn-primary">Entrar</button>
+          </div>
+          <small class="field-error" id="erro-pin"></small>
+          <p class="modal-hint">PIN padrão: <strong>1234</strong> — altere em Configurações após entrar.</p>
+        </form>
+
+        <!-- Painel -->
+        <div id="admin-app" hidden>
+          <div class="admin-topbar">
+            <div class="kpis" id="admin-kpis"></div>
+            <button type="button" class="btn btn-ghost btn-sm" id="admin-sair">Sair</button>
+          </div>
+
+          <div class="admin-tabs" role="tablist" aria-label="Seções do painel">
+            <button type="button" class="admin-tab is-active" role="tab" data-tab="agenda" aria-selected="true">Agenda</button>
+            <button type="button" class="admin-tab" role="tab" data-tab="bloqueios" aria-selected="false">Bloqueios</button>
+            <button type="button" class="admin-tab" role="tab" data-tab="config" aria-selected="false">Configurações</button>
+          </div>
+
+          <!-- TAB AGENDA -->
+          <section class="admin-panel" data-tabpanel="agenda">
+            <div class="admin-toolbar">
+              <label for="adm-data">Dia:</label>
+              <input type="date" id="adm-data">
+              <button type="button" class="btn btn-ghost btn-sm" id="adm-hoje">Hoje</button>
+              <div class="admin-toolbar-spacer"></div>
+              <span class="admin-day-total" id="adm-dia-total"></span>
+            </div>
+            <div id="adm-agenda" aria-live="polite"></div>
+            <h4 class="admin-subtitle">Próximos 7 dias</h4>
+            <div id="adm-proximos"></div>
+          </section>
+
+          <!-- TAB BLOQUEIOS -->
+          <section class="admin-panel" data-tabpanel="bloqueios" hidden>
+            <p class="modal-hint">Bloqueie horários para compromissos pessoais, almoço estendido ou folgas. Os horários bloqueados somem automaticamente da agenda do site.</p>
+            <form class="block-form" id="form-bloqueio" novalidate>
+              <div class="field">
+                <label for="bloq-data">Data *</label>
+                <input type="date" id="bloq-data" required>
+              </div>
+              <div class="field">
+                <label for="bloq-inicio">Início *</label>
+                <select id="bloq-inicio" required></select>
+              </div>
+              <div class="field">
+                <label for="bloq-fim">Fim *</label>
+                <select id="bloq-fim" required></select>
+              </div>
+              <div class="field field-grow">
+                <label for="bloq-motivo">Motivo</label>
+                <input type="text" id="bloq-motivo" maxlength="60" placeholder="Ex.: compromisso pessoal">
+              </div>
+              <button type="submit" class="btn btn-primary">Bloquear</button>
+            </form>
+            <small class="field-error" id="erro-bloqueio"></small>
+            <h4 class="admin-subtitle">Bloqueios cadastrados</h4>
+            <div id="adm-bloqueios" aria-live="polite"></div>
+          </section>
+
+          <!-- TAB CONFIG -->
+          <section class="admin-panel" data-tabpanel="config" hidden>
+            <form class="config-form" id="form-config" novalidate>
+              <fieldset>
+                <legend>Contato &amp; identidade</legend>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="cfg-whats">WhatsApp (só números, com DDI e DDD) *</label>
+                    <input type="text" id="cfg-whats" inputmode="numeric" maxlength="15" placeholder="5511999999999">
+                  </div>
+                  <div class="field">
+                    <label for="cfg-insta">Instagram</label>
+                    <input type="text" id="cfg-insta" maxlength="40" placeholder="@studiobellaunhas">
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="cfg-endereco">Endereço</label>
+                  <input type="text" id="cfg-endereco" maxlength="140">
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend>Funcionamento</legend>
+                <div class="field-row field-row-4">
+                  <div class="field"><label for="cfg-abertura">Abre</label><input type="time" id="cfg-abertura"></div>
+                  <div class="field"><label for="cfg-fechamento">Fecha</label><input type="time" id="cfg-fechamento"></div>
+                  <div class="field"><label for="cfg-almoco-ini">Almoço início</label><input type="time" id="cfg-almoco-ini"></div>
+                  <div class="field"><label for="cfg-almoco-fim">Almoço fim</label><input type="time" id="cfg-almoco-fim"></div>
+                </div>
+                <div class="field">
+                  <label>Dias de atendimento</label>
+                  <div class="weekday-picker" id="cfg-dias">
+                    <label><input type="checkbox" value="0"><span>Dom</span></label>
+                    <label><input type="checkbox" value="1"><span>Seg</span></label>
+                    <label><input type="checkbox" value="2"><span>Ter</span></label>
+                    <label><input type="checkbox" value="3"><span>Qua</span></label>
+                    <label><input type="checkbox" value="4"><span>Qui</span></label>
+                    <label><input type="checkbox" value="5"><span>Sex</span></label>
+                    <label><input type="checkbox" value="6"><span>Sáb</span></label>
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="cfg-pin">PIN de acesso *</label>
+                    <input type="text" id="cfg-pin" inputmode="numeric" maxlength="8">
+                  </div>
+                  <div class="field">
+                    <label for="cfg-aviso">Aviso mínimo para hoje (minutos)</label>
+                    <input type="number" id="cfg-aviso" min="0" max="240" step="15">
+                  </div>
+                </div>
+              </fieldset>
+
+              <small class="field-error" id="erro-config"></small>
+              <div class="config-actions">
+                <button type="submit" class="btn btn-primary">Salvar configurações</button>
+                <button type="button" class="btn btn-ghost" id="cfg-restaurar">Restaurar padrão</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

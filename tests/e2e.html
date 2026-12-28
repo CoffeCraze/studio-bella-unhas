@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>E2E — Studio Bella Unhas</title>
+  <style>
+    body { font-family: Consolas, monospace; padding: 16px; font-size: 13px; }
+    #site { width: 1100px; height: 700px; border: 1px solid #ccc; }
+    .ok { color: #1c7c3c; } .fail { color: #b00020; font-weight: bold; }
+    #resumo { font-size: 16px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <pre id="resumo">executando…</pre>
+  <div id="log"></div>
+  <iframe id="site" title="Site em teste"></iframe>
+
+  <script>
+    (function () {
+      var S = window.Store; // o próprio store está carregado? não — será acessado via iframe
+      var frame = document.getElementById('site');
+      var log = document.getElementById('log');
+      var passed = 0, failed = 0, W, D, A, ST;
+      var chosenDate = '', chosenTime = '', time2 = '', blockDate = '';
+      var started = false;
+
+      function ok(cond, label) {
+        if (cond) { passed++; return; }
+        failed++;
+        var d = document.createElement('div');
+        d.className = 'fail';
+        d.textContent = 'FALHOU: ' + label;
+        log.appendChild(d);
+      }
+      function eq(actual, expected, label) {
+        ok(actual === expected, label + ' — esperado: ' + JSON.stringify(expected) + ', obtido: ' + JSON.stringify(actual));
+      }
+      function $(sel) { return D.querySelector(sel); }
+      function $$(sel) { return Array.prototype.slice.call(D.querySelectorAll(sel)); }
+      function click(el) { if (!el) { ok(false, 'elemento inexistente para clicar'); return; } el.click(); }
+      function fire(el, type) { el.dispatchEvent(new W.Event(type, { bubbles: true })); }
+      function gotoDate(iso) {
+        for (var i = 0; i < 5; i++) {
+          var b = $('#cal-dias button[data-date="' + iso + '"]');
+          if (b) return b;
+          $('#cal-next').click();
+        }
+        return null;
+      }
+      function fillClient(name, phone, consent) {
+        var nome = $('#cli-nome'); nome.value = name; fire(nome, 'input');
+        var whats = $('#cli-whats'); whats.value = phone; fire(whats, 'input');
+        if (consent) click($('#cli-consent'));
+      }
+
+      function run() {
+        W = frame.contentWindow; D = frame.contentDocument;
+        A = W.App; ST = W.Store;
+        ok(!!A && !!ST, 'App e Store carregados no iframe');
+
+        /* ---------- 1. Render inicial ---------- */
+        eq($$('#lista-servicos .service-card').length, 7, 'vitrine com 7 serviços');
+        eq($$('#opcoes-servico .service-option').length, 7, 'wizard com 7 opções de serviço');
+        ok($('#hero-proxima').textContent.length > 3 && $('#hero-proxima').textContent.indexOf('Consultando') === -1, 'hero mostra o próximo horário livre');
+        ok(/^https:\/\/wa\.me\/5511999999999/.test($('.whats-float').href), 'link flutuante do WhatsApp configurado');
+        ok($('[data-horarios]').textContent.indexOf('Terça a sábado') !== -1, 'horário de atendimento exibido');
+        eq($('[data-panel="1"]').hidden, false, 'passo 1 visível no início');
+        eq($('#btn-continuar').disabled, true, 'continuar desabilitado sem serviço');
+        eq($('#step-nav').classList.contains('is-hidden'), false, 'barra de navegação visível');
+
+        /* ---------- 2. Escolher serviço pela vitrine ---------- */
+        click($('[data-agendar="combo-maos-pes"]'));
+        eq(A._state.serviceId, 'combo-maos-pes', 'serviço combo selecionado pela vitrine');
+        eq(A._state.step, 2, 'avança para o passo 2');
+        eq($('[data-panel="2"]').hidden, false, 'painel de data/horário visível');
+        ok($('#cal-mes').textContent.length > 4, 'mês do calendário exibido');
+        ok($$('#cal-dias .cal-day.is-closed:disabled').length >= 1, 'dias fechados desabilitados no calendário');
+        ok($$('#cal-dias .cal-day.is-today').length === 1, 'dia de hoje destacado');
+        ok($('#aviso-horarios').hidden === false && $('#lista-horarios').children.length === 0, 'pede para escolher um dia antes de mostrar horários');
+        eq($('#btn-continuar').disabled, true, 'continuar desabilitado sem data/horário');
+        ok($('#resumo-conteudo').textContent.indexOf('Combo Mãos e Pés') !== -1, 'resumo mostra o serviço escolhido');
+
+        /* ---------- 3. Escolher data e horário ---------- */
+        var day = $('#cal-dias .cal-day:not(:disabled):not(.is-empty)');
+        if (!day) { click($('#cal-next')); day = $('#cal-dias .cal-day:not(:disabled):not(.is-empty)'); }
+        ok(!!day, 'existe dia disponível no calendário');
+        chosenDate = day.getAttribute('data-date');
+        click(day);
+        eq(A._state.date, chosenDate, 'data selecionada no estado');
+        ok(day.classList.contains('is-selected') || $('#cal-dias button[data-date="' + chosenDate + '"]').classList.contains('is-selected'), 'dia marcado como selecionado');
+        var slots = $$('#lista-horarios .slot');
+        ok(slots.length > 0, 'horários livres listados para o dia (' + slots.length + ')');
+        ok($('#lista-horarios').textContent.indexOf('12:00') === -1 && $('#lista-horarios').textContent.indexOf('12:30') === -1, 'almoço fora da lista de horários do combo');
+        chosenTime = slots[0].getAttribute('data-time');
+        click(slots[0]);
+        eq(A._state.time, chosenTime, 'horário selecionado no estado');
+        eq($('#btn-continuar').disabled, false, 'continuar habilitado após escolher horário');
+        ok($('#resumo-conteudo').textContent.indexOf(chosenTime) !== -1, 'resumo mostra o horário escolhido');
+        ok($('#resumo-conteudo').textContent.indexOf('R$ 90,00') !== -1, 'resumo mostra o total');
+
+        /* ---------- 4. Passo 3: validação e envio ---------- */
+        click($('#btn-continuar'));
+        eq(A._state.step, 3, 'avança para o passo 3');
+        click($('#btn-continuar'));
+        eq(A._state.step, 3, 'não avança com formulário vazio');
+        ok($('#erro-nome').textContent.length > 0 && $('#erro-whats').textContent.length > 0 && $('#erro-consent').textContent.length > 0, 'mensagens de erro exibidas');
+        eq(ST.getAppointments().length, 0, 'nenhum agendamento criado com formulário inválido');
+
+        fillClient('Maria Teste', '11988887777', true);
+        eq($('#cli-whats').value, '(11) 98888-7777', 'máscara de WhatsApp aplicada');
+        eq($('#erro-nome').textContent, '', 'erro de nome limpo ao digitar');
+        click($('#btn-continuar'));
+        eq(A._state.step, 4, 'avança para a confirmação');
+        eq($('[data-panel="4"]').hidden, false, 'painel de sucesso visível');
+        eq($('#step-nav').classList.contains('is-hidden'), true, 'barra de navegação some na confirmação');
+        var protocolo = $('#sucesso-detalhes .protocol').textContent;
+        ok(/^BL-[A-Z2-9]{6}$/.test(protocolo), 'protocolo exibido na confirmação: ' + protocolo);
+        ok($('#btn-whats-confirmar').href.indexOf('https://wa.me/5511999999999?text=') === 0 && decodeURIComponent($('#btn-whats-confirmar').href).indexOf(protocolo) !== -1, 'link do WhatsApp com a confirmação');
+        var appts = ST.getAppointments();
+        eq(appts.length, 1, 'agendamento persistido');
+        eq(appts[0].serviceId, 'combo-maos-pes', 'serviço persistido');
+        eq(appts[0].date, chosenDate, 'data persistida');
+        eq(appts[0].start, chosenTime, 'horário persistido');
+        eq(appts[0].clientName, 'Maria Teste', 'nome persistido');
+        eq(appts[0].clientPhone, '11988887777', 'telefone persistido');
+        eq(appts[0].price, 90, 'preço persistido');
+        eq($('#hero-proxima').textContent.indexOf('Consultando') === -1, true, 'hero atualizado');
+
+        /* ---------- 5. Novo agendamento: horário ocupado some ---------- */
+        click($('#btn-novo-agendamento'));
+        eq(A._state.step, 1, 'volta ao passo 1 em novo agendamento');
+        eq($$('#opcoes-servico input:checked').length, 0, 'nenhum serviço marcado após reset');
+        eq($('#cli-nome').value, '', 'formulário limpo após confirmar');
+        click($('input[name="servico"][value="manicure-classica"]'));
+        eq(A._state.serviceId, 'manicure-classica', 'manicure clássica selecionada');
+        eq(A._state.step, 2, 'avança para o passo 2 ao escolher serviço');
+        var day2 = gotoDate(chosenDate);
+        ok(!!day2 && !day2.disabled, 'mesmo dia continua disponível para outro serviço');
+        click(day2);
+        var slots2 = $$('#lista-horarios .slot').map(function (b) { return b.getAttribute('data-time'); });
+        ok(slots2.indexOf(chosenTime) === -1, 'horário já reservado não aparece mais');
+        var comboEnd = ST.toMin(chosenTime) + 105;
+        var conflitos = slots2.filter(function (t) { var s = ST.toMin(t); return s < comboEnd && s + 45 > ST.toMin(chosenTime); });
+        eq(conflitos.length, 0, 'nenhum horário que sobrepõe o combo aparece');
+        ok(slots2.length > 0, 'outros horários seguem disponíveis');
+        time2 = slots2[slots2.length - 1];
+        click($('#lista-horarios .slot[data-time="' + time2 + '"]'));
+        click($('#btn-continuar'));
+        eq(A._state.step, 3, 'passo 3 no segundo agendamento');
+        fillClient('Joana Teste', '21977776666', true);
+        click($('#btn-continuar'));
+        eq(A._state.step, 4, 'segundo agendamento confirmado');
+        eq(ST.getAppointments().length, 2, 'dois agendamentos persistidos');
+        var appts2 = ST.getAppointments();
+        ok(appts2[0].id === appts[0].id && appts2[1].id !== appts[0].id, 'segundo agendamento tem id próprio');
+
+        /* ---------- 6. Meus agendamentos: busca e cancelamento ---------- */
+        click($('#btn-abrir-meus'));
+        eq($('#modal-meus').hidden, false, 'modal Meus agendamentos aberto');
+        eq($('#busca-meus').value, '(21) 97777-6666', 'último telefone pré-preenchido na busca');
+        $('#busca-meus').value = '21977776666';
+        click($('#form-buscar-meus button[type="submit"]'));
+        eq($$('#resultado-meus .my-card').length, 1, 'busca por telefone encontra 1 agendamento');
+        ok($('#resultado-meus .my-card').textContent.indexOf(time2) !== -1, 'card mostra o horário do agendamento');
+        $('#busca-meus').value = '00000000000';
+        click($('#form-buscar-meus button[type="submit"]'));
+        ok($('#resultado-meus .empty-state') !== null, 'busca sem resultado mostra estado vazio');
+        $('#busca-meus').value = appts[0].protocol.toLowerCase();
+        click($('#form-buscar-meus button[type="submit"]'));
+        eq($$('#resultado-meus .my-card').length, 1, 'busca por código (minúsculo) encontra o combo');
+        W.confirm = function () { return true; };
+        click($('#resultado-meus [data-cancelar]'));
+        eq(ST.getAppointments().filter(function (a) { return a.id === appts[0].id; })[0].status, 'cancelado', 'cancelamento grava status cancelado');
+        ok($('#resultado-meus .badge-cancelado') !== null, 'card atualizado para Cancelado');
+        ok(ST.getAvailableSlots(chosenDate, 'combo-maos-pes').indexOf(chosenTime) !== -1, 'horário do combo liberado após cancelar');
+        eq($('#resultado-meus [data-cancelar]'), null, 'card cancelado não oferece novo cancelamento');
+        click($('#modal-meus .modal-close'));
+        eq($('#modal-meus').hidden, true, 'modal fechado pelo botão ×');
+
+        /* ---------- 7. Painel admin: login ---------- */
+        click($('#btn-admin'));
+        eq($('#modal-admin').hidden, false, 'modal do painel aberto');
+        eq($('#admin-login').hidden, false, 'tela de login exibida');
+        eq($('#admin-app').hidden, true, 'painel oculto antes do login');
+        $('#admin-pin').value = '9999';
+        click($('#admin-login button[type="submit"]'));
+        ok($('#erro-pin').textContent.indexOf('incorreto') !== -1, 'PIN errado é rejeitado');
+        eq($('#admin-app').hidden, true, 'painel continua oculto com PIN errado');
+        $('#admin-pin').value = '1234';
+        click($('#admin-login button[type="submit"]'));
+        eq($('#admin-login').hidden, true, 'login escondido após acerto');
+        eq($('#admin-app').hidden, false, 'painel exibido após login');
+        eq($$('#admin-kpis .kpi').length, 3, '3 indicadores exibidos');
+        eq($$('#modal-admin .admin-tab').length, 3, '3 abas no painel');
+
+        /* ---------- 8. Painel admin: agenda ---------- */
+        $('#adm-data').value = chosenDate; fire($('#adm-data'), 'change');
+        eq($$('#adm-agenda .appt').length, 2, 'agenda do dia lista os 2 agendamentos');
+        ok($('#adm-agenda .badge-cancelado') !== null && $('#adm-agenda .badge-agendado') !== null, 'status corretos na lista');
+        ok($('#adm-agenda').textContent.indexOf('Maria Teste') !== -1 && $('#adm-agenda').textContent.indexOf('Joana Teste') !== -1, 'nomes exibidos na agenda');
+        ok($('#adm-dia-total').textContent.indexOf('R$ 45,00') !== -1, 'total do dia ignora cancelado (R$ 45,00)');
+        click($('#adm-agenda button[data-status="concluido"]'));
+        eq(ST.getAppointments().filter(function (a) { return a.id === appts2[1].id; })[0].status, 'concluido', 'botão Concluir altera o status');
+        ok($$('#adm-agenda .badge-concluido').length === 1, 'agenda mostra badge Concluído');
+        click($('#adm-agenda button[data-id="' + appts2[1].id + '"][data-status="agendado"]'));
+        eq(ST.getAppointments().filter(function (a) { return a.id === appts2[1].id; })[0].status, 'agendado', 'botão Reabrir devolve para Agendado');
+        ok($('#adm-proximos').textContent.indexOf('Joana Teste') !== -1, 'próximos 7 dias lista o agendamento ativo');
+        click($('#adm-proximos [data-ver-dia]'));
+        eq($('#adm-data').value, chosenDate, 'botão Ver dia seleciona a data');
+
+        /* ---------- 9. Painel admin: bloqueios ---------- */
+        click($('.admin-tab[data-tab="bloqueios"]'));
+        eq($('[data-tabpanel="bloqueios"]').hidden, false, 'aba de bloqueios visível');
+        blockDate = ST.addDays(chosenDate, 1);
+        while (!ST.isWorkday(blockDate)) blockDate = ST.addDays(blockDate, 1);
+        $('#bloq-data').value = blockDate; fire($('#bloq-data'), 'change');
+        $('#bloq-inicio').value = '18:00'; fire($('#bloq-inicio'), 'change');
+        $('#bloq-fim').value = '19:00';
+        $('#bloq-motivo').value = 'Compromisso pessoal';
+        click($('#form-bloqueio button[type="submit"]'));
+        eq(ST.getBlocks().length, 1, 'bloqueio persistido');
+        eq($$('#adm-bloqueios .block-chip').length, 1, 'bloqueio listado no painel');
+        ok(ST.getAvailableSlots(blockDate, 'manicure-classica').indexOf('18:00') === -1, 'bloqueio remove o horário 18:00 da agenda do site');
+        click($('#adm-bloqueios [data-remover-bloqueio]'));
+        eq(ST.getBlocks().length, 0, 'bloqueio removido');
+        ok(ST.getAvailableSlots(blockDate, 'manicure-classica').indexOf('18:00') !== -1, 'horário 18:00 volta a ficar disponível');
+
+        /* ---------- 10. Painel admin: configurações ---------- */
+        click($('.admin-tab[data-tab="config"]'));
+        eq($('[data-tabpanel="config"]').hidden, false, 'aba de configurações visível');
+        eq($('#cfg-pin').value, '1234', 'formulário carrega o PIN atual');
+        $('#cfg-abertura').value = '10:00'; $('#cfg-fechamento').value = '09:00';
+        click($('#form-config button[type="submit"]'));
+        ok($('#erro-config').textContent.length > 0, 'configuração inválida mostra erro');
+        eq(ST.getConfig().openTime, '09:00', 'configuração inválida não é salva');
+        $('#cfg-abertura').value = '09:00'; $('#cfg-fechamento').value = '19:00';
+        $('#cfg-whats').value = '5511977776666';
+        $('#cfg-pin').value = '4321';
+        click($('#form-config button[type="submit"]'));
+        eq($('#erro-config').textContent, '', 'erro limpo após salvar configuração válida');
+        eq(ST.getConfig().pin, '4321', 'novo PIN salvo');
+        ok($('.whats-float').href.indexOf('5511977776666') !== -1, 'link do WhatsApp do site atualizado');
+        click($('#cfg-restaurar'));
+        eq(ST.getConfig().pin, '1234', 'restaurar padrão devolve o PIN 1234');
+        ok($('.whats-float').href.indexOf('5511999999999') !== -1, 'restaurar padrão devolve o WhatsApp original');
+        eq($('#cfg-whats').value, '5511999999999', 'formulário recarrega o WhatsApp padrão');
+
+        click($('#admin-sair'));
+        eq($('#modal-admin').hidden, true, 'painel fechado ao sair');
+        eq(D.body.classList.contains('no-scroll'), false, 'rolagem da página liberada após fechar');
+
+        document.getElementById('resumo').textContent = 'RESUMO E2E: ' + passed + ' passaram, ' + failed + ' falharam';
+      }
+
+      function onFirstLoad() {
+        if (started) return;
+        W = frame.contentWindow;
+        try { W.localStorage.clear(); } catch (e) { /* ignora */ }
+        started = true;
+        frame.addEventListener('load', function onSecond() {
+          frame.removeEventListener('load', onSecond);
+          setTimeout(function () {
+            try { run(); }
+            catch (e) {
+              var d = document.createElement('div');
+              d.className = 'fail';
+              d.textContent = 'EXCEÇÃO NO TESTE: ' + (e && e.message ? e.message : e) + (e && e.stack ? ' | ' + e.stack : '');
+              log.appendChild(d);
+              document.getElementById('resumo').textContent = 'RESUMO E2E: ' + passed + ' passaram, ' + (failed + 1) + ' falharam';
+            }
+          }, 120);
+        });
+        W.location.reload();
+      }
+
+      frame.addEventListener('load', onFirstLoad);
+      frame.src = '../index.html';
+    })();
+  </script>
+</body>
+</html>
