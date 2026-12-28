@@ -21,6 +21,18 @@ function isNotFound(e) {
 }
 
 async function read() {
+  // O ETag do HEAD é forte (ex.: "abc123") e aceito no ifMatch. O header ETag
+  // do GET pode vir fraco (W/"abc123") quando o conteúdo passa por compressão,
+  // e o ifMatch rejeita ETags fracos. Por isso lemos os metadados pelo HEAD.
+  let meta;
+  try {
+    meta = await blob.head(PATHNAME);
+  } catch (e) {
+    if (isNotFound(e)) return null;
+    throw e;
+  }
+  if (!meta) return null;
+
   let res;
   try {
     res = await blob.get(PATHNAME, { access: ACCESS, useCache: false });
@@ -36,7 +48,7 @@ async function read() {
   } catch (e) {
     throw new Error('Estado da agenda corrompido no Blob.');
   }
-  return { data: data, etag: res.blob.etag };
+  return { data: data, etag: meta.etag };
 }
 
 async function write(data, etag) {

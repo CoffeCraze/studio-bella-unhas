@@ -73,8 +73,8 @@ Computador/tablet ──┘      regras + concorrência           agenda/state.j
 - **Front-end estático** (`index.html`, `css/`, `js/`, `shared/agenda-core.js`): a cliente e a profissional usam o mesmo site.
 - **API** (`api/agenda.js`): única porta de entrada. `GET /api/agenda` devolve o snapshot público (configuração sem PIN, serviços e **apenas intervalos ocupados**, sem nomes/telefones/e-mails). `POST /api/agenda` executa ações: `book`, `find`, `cancel`, `adminLogin`, `adminData`, `adminSetStatus`, `adminAddBlock`, `adminRemoveBlock`, `adminSaveConfig`, `adminResetConfig`.
 - **Regras compartilhadas** (`shared/agenda-core.js`): mesmas funções de disponibilidade e validação usadas no site e no servidor.
-- **Serviço** (`lib/agenda-service.js`): orquestra o estado, valida regras, autentica o painel e faz controle de concorrência.
-- **Armazenamento** (`lib/storage-blob.js`): um único JSON `agenda/state.json` em um **Vercel Blob privado** (`bella-agenda-dados`). Toda escrita usa `etag` + `ifMatch` (compare-and-swap): se duas pessoas tentarem reservar o mesmo horário ao mesmo tempo, só uma grava; a outra relê a agenda e recebe "horário indisponível". O código repete a operação automaticamente em conflitos.
+- **Serviço** (`api/_lib/agenda-service.js`): orquestra o estado, valida regras, autentica o painel e faz controle de concorrência.
+- **Armazenamento** (`api/_lib/storage-blob.js`): um único JSON `agenda/state.json` em um **Vercel Blob privado** (`bella-agenda-dados`). Toda escrita usa o ETag forte (obtido via `head`) + `ifMatch` (compare-and-swap): se duas pessoas tentarem reservar o mesmo horário ao mesmo tempo, só uma grava; a outra relê a agenda e recebe "horário indisponível". O código repete a operação automaticamente em conflitos.
 - **PIN e sessão**: PIN guardado como hash scrypt com sal (`pinHash`/`pinSalt`); login gera token HMAC-SHA256 com validade de 12 horas; tentativas erradas têm limite temporário (8 tentativas por IP a cada 10 minutos, por instância da função).
 - **Leitura sempre atual**: respostas com `Cache-Control: no-store`, leitura do Blob sem cache e atualização periódica no site (a cada 30 s e ao voltar para a aba).
 
@@ -96,7 +96,7 @@ O projeto está conectado ao repositório do GitHub na Vercel: **todo push na br
 - **Variável de ambiente necessária na Vercel:** `BLOB_READ_WRITE_TOKEN` (já configurada em Production, Preview e Development, vinculada ao store `bella-agenda-dados`). Se for recriar o projeto do zero, crie um Blob privado no painel da Vercel e conecte-o ao projeto.
 - **Variáveis opcionais:** `STUDIO_TZ` (fuso, padrão `America/Sao_Paulo`) e `AGENDA_BLOB_PATH` (caminho do JSON, padrão `agenda/state.json`).
 - Para atualizar o site: edite os arquivos, rode os testes, faça `git add -A`, `git commit -m "..."` e `git push`.
-- Ficam fora do deploy: `tests/`, `scripts/`, `README.md`, `PROMPT.md` e arquivos `.env*` (veja `.vercelignore`). `vercel.json` bloqueia o acesso público a `/lib/`, `/scripts/`, `package.json`, `package-lock.json` e `vercel.json`; `shared/agenda-core.js` é público de propósito (o navegador precisa dele).
+- Ficam fora do deploy: `tests/`, `scripts/`, `README.md`, `PROMPT.md` e arquivos `.env*` (veja `.vercelignore`). Os módulos internos ficam em `api/_lib/` (o prefixo `_` faz a Vercel tratá-los como código da função, não como rotas públicas); `vercel.json` bloqueia `package.json`, `package-lock.json`, `vercel.json`, `/scripts/` e `/api/_lib/`. `shared/agenda-core.js` é público de propósito (o navegador precisa dele).
 - Na primeira requisição à API, o estado inicial é criado automaticamente no Blob com o PIN padrão `1234`.
 
 ---
@@ -168,11 +168,11 @@ manicure-studio/
 ├─ shared/
 │  └─ agenda-core.js          # Regras de negócio puras (navegador + servidor)
 ├─ api/
-│  └─ agenda.js               # Função serverless /api/agenda
-├─ lib/
-│  ├─ agenda-service.js       # Serviço: estado, concorrência, autenticação
-│  ├─ storage-blob.js         # Persistência no Vercel Blob (etag/ifMatch)
-│  └─ storage-memory.js       # Armazenamento em memória (dev/testes)
+│  ├─ agenda.js               # Função serverless /api/agenda
+│  └─ _lib/                   # Código interno da função (não vira rota pública)
+│     ├─ agenda-service.js    # Serviço: estado, concorrência, autenticação
+│     ├─ storage-blob.js      # Persistência no Vercel Blob (etag/ifMatch)
+│     └─ storage-memory.js    # Armazenamento em memória (dev/testes)
 ├─ scripts/
 │  └─ dev-server.js           # Servidor local de desenvolvimento
 ├─ tests/

@@ -6,7 +6,7 @@
 'use strict';
 
 const crypto = require('crypto');
-const Core = require('../shared/agenda-core.js');
+const Core = require('../../shared/agenda-core.js');
 
 class AppError extends Error {
   constructor(message, status, code) {

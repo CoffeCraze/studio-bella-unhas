@@ -5,7 +5,7 @@
    ============================================================ */
 'use strict';
 
-const Core = require('../shared/agenda-core.js');
+const Core = require('../../shared/agenda-core.js');
 const { conflictError } = require('./agenda-service.js');
 
 function createMemoryStorage() {

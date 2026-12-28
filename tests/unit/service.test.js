@@ -2,8 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createAgendaService, AppError } = require('../../lib/agenda-service.js');
-const { createMemoryStorage } = require('../../lib/storage-memory.js');
+const { createAgendaService, AppError } = require('../../api/_lib/agenda-service.js');
+const { createMemoryStorage } = require('../../api/_lib/storage-memory.js');
 
 const TODAY = '2026-03-02'; // segunda-feira
 const TOMORROW = '2026-03-03'; // terça-feira

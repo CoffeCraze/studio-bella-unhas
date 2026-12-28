@@ -6,14 +6,14 @@
    ============================================================ */
 'use strict';
 
-const { createAgendaService, AppError } = require('../lib/agenda-service.js');
+const { createAgendaService, AppError } = require('./_lib/agenda-service.js');
 
 let service = null;
 function getService() {
   if (!service) {
     const storage = process.env.AGENDA_STORAGE === 'memory'
-      ? require('../lib/storage-memory.js').createMemoryStorage()
-      : require('../lib/storage-blob.js');
+      ? require('./_lib/storage-memory.js').createMemoryStorage()
+      : require('./_lib/storage-blob.js');
     service = createAgendaService(storage);
   }
   return service;
