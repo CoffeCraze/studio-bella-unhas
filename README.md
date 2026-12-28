@@ -2,7 +2,18 @@
 
 Site completo para estúdio de manicure com **agenda interativa integrada ao site**, feito em HTML, CSS e JavaScript puros. Não precisa instalar nada: basta abrir o `index.html` no navegador.
 
+- 🌐 **Site online:** https://studio-bella-unhas-rose.vercel.app
+- 💻 **Código no GitHub:** https://github.com/CoffeCraze/studio-bella-unhas
+
 > O prompt reutilizável que deu origem a este projeto está em [`PROMPT.md`](PROMPT.md).
+
+## ☁️ Publicação (Vercel)
+
+O projeto é estático e está conectado ao repositório do GitHub na Vercel: **todo push na branch `main` gera um novo deploy automático** em produção.
+
+- Deploy manual (opcional), na pasta do projeto: `vercel --prod`
+- Para atualizar o site: edite os arquivos, faça `git add -A`, `git commit -m "..."` e `git push`.
+- Os arquivos `tests/`, `README.md` e `PROMPT.md` ficam fora do site publicado (veja `.vercelignore`).
 
 ---
 
