@@ -30,6 +30,7 @@
       erroPin: $('#erro-pin'),
       loginBtn: $('#admin-login button[type="submit"]'),
       app: $('#admin-app'),
+      setup: $('#admin-setup'),
       kpis: $('#admin-kpis'),
       tabs: $$('.admin-tab', $('#modal-admin')),
       panels: $$('[data-tabpanel]', $('#modal-admin')),
@@ -286,12 +287,30 @@
     }
   }
 
+  /* ---------- Aviso de configuração inicial (antes de divulgar o site) ---------- */
+  function renderSetup() {
+    if (!refs.setup) return;
+    var setup = adminState && adminState.setup;
+    if (!setup) { refs.setup.hidden = true; refs.setup.innerHTML = ''; return; }
+    var labels = { whatsapp: 'WhatsApp', instagram: 'Instagram', address: 'endereço' };
+    var items = [];
+    if (setup.pinIsDefault) items.push('PIN padrão <strong>1234</strong> ainda está ativo');
+    (setup.placeholderFields || []).forEach(function (f) {
+      if (labels[f]) items.push(labels[f] + ' de exemplo');
+    });
+    if (!items.length) { refs.setup.hidden = true; refs.setup.innerHTML = ''; return; }
+    refs.setup.hidden = false;
+    refs.setup.innerHTML = '<strong>Antes de divulgar o site:</strong> ' + items.join(' · ') +
+      ' — <button type="button" class="link-btn" data-setup-config>revisar em Configurações</button>';
+  }
+
   /* ---------- Render geral ---------- */
   function renderAll() {
     if (!adminState) return;
     if (!refs.admData.value) refs.admData.value = today();
     if (!refs.bloqData.value) refs.bloqData.value = today();
     refs.bloqData.min = today();
+    renderSetup();
     renderKpis();
     renderAgenda();
     renderProximos();
@@ -385,6 +404,14 @@
       showLogin();
       App.toast('Você saiu da área da profissional.');
     });
+
+    if (refs.setup) {
+      refs.setup.addEventListener('click', function (ev) {
+        if (!ev.target.closest('[data-setup-config]')) return;
+        var tab = refs.tabs.filter(function (t) { return t.getAttribute('data-tab') === 'config'; })[0];
+        if (tab) tab.click();
+      });
+    }
 
     // Abas
     refs.tabs.forEach(function (tab) {

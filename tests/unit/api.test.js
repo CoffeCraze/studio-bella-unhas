@@ -110,6 +110,8 @@ test('API: fluxo HTTP completo (agendar, consultar, login, painel, cancelar)', a
   assert.equal(data.status, 200);
   assert.equal(data.body.appointments.length, 1);
   assert.equal(data.body.config.pinHash, undefined);
+  assert.equal(data.body.setup.pinIsDefault, true);
+  assert.ok(data.body.setup.placeholderFields.length === 3);
 
   const canceled = await invoke('POST', { action: 'cancel', id: appt.id, protocol: appt.protocol });
   assert.equal(canceled.status, 200);

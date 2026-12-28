@@ -122,6 +122,23 @@ Requisitos:
 
 ---
 
+## 🚀 Prompt de evolução (SEO, FAQ, CTA mobile, atraso de dados de contato e banner de configuração — implementado)
+
+Neste projeto de site de manicure (manicure-studio), evoluia a apresentação e a pré-zero da divulgação, mantendo a agenda compartilhada:
+
+Requisitos:
+1. Em `index.html`: adicionar meta tags Open Graph (og:title, og:description, og:type, og:url, og:image 1200×630 com width/height/alt), `twitter:card` (summary_large_image) e todos os metados de `og`/`twitter`/`description`, `robots` (index, follow), `canonical` e um bloco JSON-LD `@graph` com `NailSalon` (nome, descrição, url, image, preços por serviço, horário de abertura) e `FAQPage` (páginas sobre agendamento, pagamento, remarcar/cancelar, durações, preparo e horários).
+2. Adicionar seção FAQ com perguntas e respostas em elementos `<details>` (`#faq`), e adicionar link `#faq` no rodapé.
+3. Na barra de contato: enquanto o WhatsApp for o placeholder (`5511999999999`), os links de WhatsApp (botão "Chamar no WhatsApp", link do contato, botão "Enviar confirmação no WhatsApp" e o botão flutuante) e o CTA do Instagram não podem ter `href` de número/URL falsos; mostrem "Em breve" (ou ficam ocultos). Quando a configuração real for salva (painel → Configurações), os links passam a apontar para o número e perfil reais, e o botão de confirmação do WhatsApp aparece.
+4. Adicionar barra fixa de agendamento no celular (`#mobile-cta`) com os botões "Agendar horário" e "Meus horários", que some quando a seção de agendamento está na tela (IntersectionObserver).
+5. Corrigir a capitalização do mês no calendário (remover `text-transform: capitalize` em `.calendar-head strong`).
+6. No painel admin: remover a dica "PIN padrão: 1234" do modal de login; adicionar banner `#admin-setup` ("Antes de divulgar o site: PIN padrão 1234 · WhatsApp de exemplo · Instagram de exemplo · endereço de exemplo") com botão que abre a aba Configurações. A API `adminData`/`adminSnapshot` deve incluir `setup: { pinIsDefault, placeholderFields }` (pinIsDefault compara o PIN com `DEFAULT_PIN` via hash; placeholderFields lista whatsapp/instagram/address iguais aos padrões).
+7. Criar `robots.txt` (Allow: / + Sitemap) e `sitemap.xml` (URL da home), imagens em `img/` servidas como estáticas, e adicionar MIME `application/xml` ao `scripts/dev-server.js`.
+8. Em `vercel.json`: adicionar `headers` de segurança para `/(.*)`: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
+9. Atualizar testes: unitários (setup no adminData) e E2E (meta tags/OG, JSON-LD, FAQ, rotas robots/sitemap/og-cover, links ocultos com placeholders, banner do admin, barra fixa do mobile) e rodar `npm test` até tudo passar.
+
+---
+
 ## 💡 Dicas de uso
 
 - **Cole o prompt principal inteiro** em uma ferramenta que consiga criar/editar arquivos na pasta do projeto (VS Code com agente de código, Cursor, Claude Code etc.). Peça para ela salvar em `manicure-studio/` e abrir o `index.html` no final.

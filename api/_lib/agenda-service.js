@@ -123,12 +123,24 @@ function createAgendaService(storage, options) {
     };
   }
 
+  function setupStatus(state) {
+    const cfg = Core.publicConfig(state.config);
+    const placeholderFields = ['whatsapp', 'instagram', 'address'].filter(function (k) {
+      return String(cfg[k] || '') === String(Core.DEFAULT_CONFIG[k] || '');
+    });
+    return {
+      pinIsDefault: verifyPin(Core.DEFAULT_PIN, state.config),
+      placeholderFields: placeholderFields
+    };
+  }
+
   function adminSnapshot(state, now) {
     return {
       config: Core.publicConfig(state.config),
       services: Core.getServices(),
       appointments: Core.clone(state.appointments || []),
       blocks: Core.clone(state.blocks || []),
+      setup: setupStatus(state),
       now: now.iso || new Date(now.ms).toISOString(),
       timezone: timezone
     };

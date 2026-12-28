@@ -183,6 +183,10 @@ test('admin: PIN correto gera token; token inválido/expirado é rejeitado', asy
   assert.equal(data.appointments[0].clientName, 'Maria da Silva');
   assert.equal(data.config.pinHash, undefined);
   assert.equal(data.config.pin, undefined);
+  assert.deepEqual(data.setup, {
+    pinIsDefault: true,
+    placeholderFields: ['whatsapp', 'instagram', 'address']
+  });
 
   // depois de expirar, token não vale mais
   clock.advance(61 * 1000);
@@ -248,6 +252,8 @@ test('admin: salvar configuração e trocar PIN; restaurar padrão', async () =>
   assert.deepEqual(saved.admin.config.workdays, [2, 3, 4, 5, 6, 0]);
   assert.equal(saved.admin.config.pin, undefined);
   assert.equal(saved.public.config.openTime, '08:00');
+  assert.equal(saved.admin.setup.pinIsDefault, false);
+  assert.deepEqual(saved.admin.setup.placeholderFields, ['instagram', 'address']);
 
   // PIN antigo não entra mais; o novo sim
   await rejects(svc.adminLogin('1234', 'ip2'), 'BAD_PIN');
@@ -273,6 +279,8 @@ test('admin: salvar configuração e trocar PIN; restaurar padrão', async () =>
   const reset = await svc.adminResetConfig(token);
   assert.equal(reset.admin.config.whatsapp, '5511999999999');
   assert.equal(reset.admin.config.openTime, '09:00');
+  assert.equal(reset.admin.setup.pinIsDefault, true);
+  assert.deepEqual(reset.admin.setup.placeholderFields, ['whatsapp', 'instagram', 'address']);
   await rejects(svc.adminLogin('98765', 'ip3'), 'BAD_PIN');
   assert.ok((await svc.adminLogin('1234', 'ip3')).token);
 });

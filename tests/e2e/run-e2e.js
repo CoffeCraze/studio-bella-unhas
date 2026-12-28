@@ -128,7 +128,7 @@ async function clickDay(page, iso) {
     let booked = null; // { date, start, end, protocol, phone, name }
     let blockDate = null;
 
-    await step('site carrega com os 7 serviços e agenda pública', async () => {
+    await step('site carrega com os 7 serviços, agenda pública, SEO e contato sem placeholders', async () => {
       const resp = await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
       assert.equal(resp.status(), 200);
       await waitAgenda(page);
@@ -140,10 +140,77 @@ async function clickDay(page, iso) {
       assert.match(title, /Studio Bella Unhas/);
       const hero = await page.$eval('#hero-proxima', (el) => el.textContent.trim());
       assert.ok(hero.length > 0 && !/Consulte/.test(hero), 'hero deveria mostrar o próximo horário: ' + hero);
+
+      // SEO: meta tags de compartilhamento, dados estruturados e FAQ visível
+      const seo = await page.evaluate(() => {
+        const meta = (sel) => { const el = document.querySelector(sel); return el ? el.getAttribute('content') || '' : ''; };
+        const canonical = document.querySelector('link[rel="canonical"]');
+        let ld = null;
+        try { ld = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent); } catch (e) {}
+        const graph = ld && Array.isArray(ld['@graph']) ? ld['@graph'] : [];
+        const faqLd = graph.find((x) => x['@type'] === 'FAQPage') || { mainEntity: [] };
+        return {
+          ogTitle: meta('meta[property="og:title"]'),
+          ogDescription: meta('meta[property="og:description"]'),
+          ogImage: meta('meta[property="og:image"]'),
+          ogUrl: meta('meta[property="og:url"]'),
+          twitter: meta('meta[name="twitter:card"]'),
+          robots: meta('meta[name="robots"]'),
+          canonical: canonical ? canonical.getAttribute('href') : '',
+          ldTypes: graph.map((x) => x['@type']),
+          faqCount: document.querySelectorAll('#faq details.faq-item').length,
+          faqQuestions: Array.from(document.querySelectorAll('#faq details summary')).map((s) => s.textContent.trim()),
+          faqLdCount: (faqLd.mainEntity || []).length
+        };
+      });
+      assert.ok(seo.ogTitle.includes('Studio Bella Unhas'));
+      assert.ok(seo.ogDescription.length > 30);
+      assert.equal(seo.ogImage, 'https://studio-bella-unhas-rose.vercel.app/img/og-cover.jpg');
+      assert.equal(seo.ogUrl, 'https://studio-bella-unhas-rose.vercel.app/');
+      assert.equal(seo.twitter, 'summary_large_image');
+      assert.match(seo.robots, /index/);
+      assert.equal(seo.canonical, 'https://studio-bella-unhas-rose.vercel.app/');
+      assert.ok(seo.ldTypes.includes('NailSalon') && seo.ldTypes.includes('FAQPage'), 'JSON-LD deveria ter NailSalon e FAQPage');
+      assert.equal(seo.faqCount, 6);
+      assert.equal(seo.faqLdCount, seo.faqCount, 'FAQ estruturado deve espelhar as perguntas visíveis');
+      assert.ok(seo.faqQuestions.some((q) => /agendamento online/i.test(q)));
+
+      const robots = await fetch(baseUrl + '/robots.txt');
+      assert.equal(robots.status, 200);
+      assert.match(await robots.text(), /Sitemap: https:\/\/studio-bella-unhas-rose\.vercel\.app\/sitemap\.xml/);
+      const sitemap = await fetch(baseUrl + '/sitemap.xml');
+      assert.equal(sitemap.status, 200);
+      assert.match(sitemap.headers.get('content-type') || '', /xml/);
+      assert.match(await sitemap.text(), /<loc>https:\/\/studio-bella-unhas-rose\.vercel\.app\/<\/loc>/);
+      const og = await fetch(baseUrl + '/img/og-cover.jpg');
+      assert.equal(og.status, 200);
+      assert.match(og.headers.get('content-type') || '', /image\/jpeg/);
+      const ogBytes = Buffer.from(await og.arrayBuffer());
+      assert.ok(ogBytes.length > 20000, 'og-cover.jpg deveria ser uma imagem real');
+
+      // Enquanto WhatsApp/Instagram/endereço forem os de exemplo, o site não expõe links falsos
+      const contact = await page.evaluate(() => ({
+        waFloatHidden: document.querySelector('.whats-float').hidden,
+        waCtaHidden: document.querySelector('#contato .btn-whats').hidden,
+        waText: document.querySelector('[data-whatsapp-texto]').textContent.trim(),
+        instaCtaHidden: document.querySelector('[data-instagram-cta]').hidden,
+        instaText: document.querySelector('[data-instagram-link]:not([data-instagram-cta])').textContent.trim(),
+        address: document.querySelector('[data-endereco]').textContent.trim(),
+        placeholderLinks: document.querySelectorAll('a[href*="5511999999999"], a[href*="studiobellaunhas"]').length
+      }));
+      assert.equal(contact.waFloatHidden, true);
+      assert.equal(contact.waCtaHidden, true);
+      assert.equal(contact.waText, 'Em breve');
+      assert.equal(contact.instaCtaHidden, true);
+      assert.equal(contact.instaText, 'Em breve');
+      assert.equal(contact.address, 'Em breve');
+      assert.equal(contact.placeholderLinks, 0);
     });
 
     await step('agendamento completo pelo site (passos 1 a 4)', async () => {
       await selectService(page, 'manicure-classica');
+      const monthLabel = await page.$eval('#cal-mes', (el) => el.textContent.trim());
+      assert.match(monthLabel, /^[A-Za-zÀ-ÿ]+ de 20\d\d$/, 'mês do calendário não deveria sair em maiúsculas: ' + monthLabel);
       // primeiro dia habilitado do calendário
       const firstDate = await page.evaluate(() => {
         const btn = document.querySelector('#cal-dias button[data-date]:not([disabled])');
@@ -176,9 +243,9 @@ async function clickDay(page, iso) {
       assert.ok(headline.includes('Cliente'));
       assert.ok(details.includes('Manicure Clássica'));
       assert.ok(details.includes(protocol));
-      const wa = await page.$eval('#btn-whats-confirmar', (el) => el.getAttribute('href'));
-      assert.ok(wa.startsWith('https://wa.me/5511999999999?text='));
-      assert.ok(decodeURIComponent(wa).includes(protocol));
+      const waBtn = await page.$eval('#btn-whats-confirmar', (el) => ({ hidden: el.hidden, href: el.getAttribute('href') }));
+      assert.equal(waBtn.hidden, true, 'sem WhatsApp real configurado, o botão de confirmação não deve aparecer');
+      assert.equal(waBtn.href, null);
       assert.ok(dialogs.length === 0);
       booked = { date: firstDate, start: time, end: null, protocol: protocol, phone: '11987654321', name: name };
     });
@@ -233,6 +300,8 @@ async function clickDay(page, iso) {
     await step('painel da profissional: PIN errado, login correto e agendamento visível', async () => {
       await page.evaluate(() => { document.getElementById('btn-admin').click(); });
       await page.waitForSelector('#admin-login', { visible: true });
+      const loginText = await page.$eval('#admin-login', (el) => el.textContent);
+      assert.equal(/PIN padrão/.test(loginText), false, 'a senha padrão não deve ser exibida na tela de login');
       await page.type('#admin-pin', '0000');
       await page.click('#admin-login button[type="submit"]');
       await page.waitForFunction(() => document.getElementById('erro-pin').textContent.includes('incorreto'), { timeout: 5000 });
@@ -255,6 +324,14 @@ async function clickDay(page, iso) {
       assert.ok(txt.includes('Manicure Clássica'));
       const html = await page.$eval('#adm-agenda', (el) => el.innerHTML);
       assert.ok(!html.includes('e2e@example.com'), 'e-mail não precisa aparecer no card');
+
+      // Aviso de configuração inicial: PIN padrão e dados de exemplo
+      const setup = await page.$eval('#admin-setup', (el) => ({ hidden: el.hidden, text: el.textContent }));
+      assert.equal(setup.hidden, false);
+      assert.ok(setup.text.includes('PIN padrão 1234'), setup.text);
+      assert.ok(setup.text.includes('WhatsApp de exemplo') && setup.text.includes('Instagram de exemplo') && setup.text.includes('endereço de exemplo'), setup.text);
+      await page.click('#admin-setup [data-setup-config]');
+      await page.waitForFunction(() => !document.querySelector('[data-tabpanel="config"]').hidden, { timeout: 3000 });
     });
 
     await step('painel: bloqueio e desbloqueio de horário refletem na agenda pública', async () => {
@@ -291,22 +368,46 @@ async function clickDay(page, iso) {
 
       await page.$eval('#cfg-insta', (el) => { el.value = ''; });
       await page.type('#cfg-insta', '@e2e_teste');
+      await page.$eval('#cfg-whats', (el) => { el.value = ''; });
+      await page.type('#cfg-whats', '5511987654321');
+      await page.$eval('#cfg-endereco', (el) => { el.value = ''; });
+      await page.type('#cfg-endereco', 'Rua E2E, 100 - Centro, São Paulo/SP');
       await page.click('#form-config button[type="submit"]');
       await page.waitForFunction(() => {
-        const el = document.querySelector('[data-instagram-link]');
-        return el && el.textContent.includes('@e2e_teste');
+        const insta = document.querySelector('[data-instagram-link]:not([data-instagram-cta])');
+        const float = document.querySelector('.whats-float');
+        const addr = document.querySelector('[data-endereco]');
+        return insta && insta.textContent.includes('@e2e_teste') &&
+          float && !float.hidden && (float.getAttribute('href') || '').startsWith('https://wa.me/5511987654321') &&
+          addr && addr.textContent === 'Rua E2E, 100 - Centro, São Paulo/SP';
       }, { timeout: 8000 });
+      const afterSave = await page.evaluate(() => ({
+        waCtaHidden: document.querySelector('#contato .btn-whats').hidden,
+        instaCtaHidden: document.querySelector('[data-instagram-cta]').hidden,
+        instaCtaHref: document.querySelector('[data-instagram-cta]').getAttribute('href'),
+        setup: document.getElementById('admin-setup').textContent
+      }));
+      assert.equal(afterSave.waCtaHidden, false);
+      assert.equal(afterSave.instaCtaHidden, false);
+      assert.equal(afterSave.instaCtaHref, 'https://instagram.com/e2e_teste');
+      assert.ok(afterSave.setup.includes('PIN padrão'), 'PIN padrão ainda deve ser lembrado');
+      assert.equal(/exemplo/.test(afterSave.setup), false, 'campos já configurados não devem aparecer no aviso');
       let pub = (await api(baseUrl, 'GET')).data;
       assert.equal(pub.config.instagram, '@e2e_teste');
+      assert.equal(pub.config.whatsapp, '5511987654321');
       assert.equal(pub.config.pin, undefined);
 
       await page.click('#cfg-restaurar');
       await page.waitForFunction(() => {
-        const el = document.querySelector('[data-instagram-link]');
-        return el && el.textContent.includes('@studiobellaunhas');
+        const float = document.querySelector('.whats-float');
+        const addr = document.querySelector('[data-endereco]');
+        const setup = document.getElementById('admin-setup');
+        return float && float.hidden && addr && addr.textContent === 'Em breve' &&
+          setup && setup.textContent.includes('WhatsApp de exemplo');
       }, { timeout: 8000 });
       pub = (await api(baseUrl, 'GET')).data;
       assert.equal(pub.config.instagram, '@studiobellaunhas');
+      assert.equal(pub.config.whatsapp, '5511999999999');
       assert.ok(dialogs.some((m) => /Restaurar as configura/.test(m)));
     });
 
@@ -350,6 +451,22 @@ async function clickDay(page, iso) {
       }));
       assert.equal(info.cards, 7);
       assert.ok(info.scroll <= info.inner + 1, 'scrollWidth ' + info.scroll + ' > innerWidth ' + info.inner);
+      const mobileUi = await pm.evaluate(() => ({
+        ctaDisplay: getComputedStyle(document.getElementById('mobile-cta')).display,
+        faq: !!document.getElementById('faq'),
+        whatsFloatHidden: document.querySelector('.whats-float').hidden
+      }));
+      assert.equal(mobileUi.ctaDisplay, 'flex', 'barra fixa de agendamento deveria aparecer no celular');
+      assert.equal(mobileUi.faq, true);
+      assert.equal(mobileUi.whatsFloatHidden, true);
+      // ao chegar na seção de agendamento a barra some
+      await pm.evaluate(() => document.getElementById('agendamento').scrollIntoView());
+      await pm.waitForFunction(() => document.getElementById('mobile-cta').classList.contains('is-hidden'), { timeout: 3000 });
+      // botão "Meus horários" da barra abre o modal
+      await pm.evaluate(() => document.getElementById('mobile-cta').classList.remove('is-hidden'));
+      await pm.click('#btn-mobile-meus');
+      await pm.waitForSelector('#modal-meus', { visible: true });
+      await pm.evaluate(() => window.App.closeAllModals());
       assert.deepEqual(errs, []);
       await pm.close();
       await ctxM.close();

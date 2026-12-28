@@ -101,6 +101,19 @@
   function getAvailableSlots(dateISO, serviceId) { return Core.getAvailableSlots(stateForCore(), dateISO, serviceId, nowInfo()); }
   function dayStatus(dateISO, serviceId) { return Core.dayStatus(stateForCore(), dateISO, serviceId, nowInfo()); }
   function nextAvailableSlot(serviceId, startISO, maxDays) { return Core.nextAvailableSlot(stateForCore(), serviceId, startISO || Core.todayISO(nowInfo()), maxDays || 45, nowInfo()); }
+  /* ---------- Dados de configuração do site ---------- */
+  function hasRealWhatsApp() {
+    var w = snapshot.config.whatsapp;
+    return !!w && w !== Core.DEFAULT_CONFIG.whatsapp;
+  }
+  function hasRealInstagram() {
+    var i = snapshot.config.instagram;
+    return !!i && i !== Core.DEFAULT_CONFIG.instagram;
+  }
+  function hasRealAddress() {
+    var a = snapshot.config.address;
+    return !!a && a !== Core.DEFAULT_CONFIG.address;
+  }
   function buildWhatsAppLink(text) { return Core.buildWhatsAppLink(snapshot.config, text); }
 
   /* Aplica localmente um snapshot do painel (usado ao abrir/recarregar o painel) */
@@ -206,6 +219,9 @@
     dayStatus: dayStatus,
     nextAvailableSlot: nextAvailableSlot,
     buildWhatsAppLink: buildWhatsAppLink,
+    hasRealWhatsApp: hasRealWhatsApp,
+    hasRealInstagram: hasRealInstagram,
+    hasRealAddress: hasRealAddress,
     isLoaded: function () { return snapshot.loaded; },
     errorMessage: function () { return snapshot.error; },
     hasError: function () { return !!snapshot.error; },

@@ -6,6 +6,8 @@ Site completo para estúdio de manicure com **agenda compartilhada de verdade**:
 - 💻 **Código no GitHub:** https://github.com/CoffeCraze/studio-bella-unhas
 - 🔐 **Área da profissional:** link "Área da profissional" no rodapé do site — PIN padrão **`1234`** (altere em Configurações após o primeiro acesso).
 
+> **Antes de divulgar:** o site está pronto, mas não passe dados de exemplo adiante. Troque no painel da profissional (Configurações) o **WhatsApp**, **Instagram** e **endereço** (hoje são placeholders) e defina um **PIN** que não seja `1234`. Enquanto não fazerem, o site não aponta para links de WhatsApp/Instagram (eles aparecem apenas quando os dados reais são configurados) e o painel exibe um aviso "Antes de divulgar o site".
+
 > O prompt que deu origem ao projeto está em [`PROMPT.md`](PROMPT.md).
 
 ---
@@ -17,9 +19,11 @@ Site completo para estúdio de manicure com **agenda compartilhada de verdade**:
 - **Agendamento em 4 passos**: serviço → dia e horário → dados → confirmação.
 - **Calendário interativo** que mostra dias livres, lotados e fechados, e bloqueia datas passadas.
 - **Horários calculados na hora**: considera a duração de cada serviço, o almoço, o fim do expediente, os agendamentos já feitos e os bloqueios da profissional. Horário ocupado simplesmente não aparece.
-- **Confirmação** com código de atendimento (ex.: `BL-4K9X2A`) e botão para enviar a confirmação pelo WhatsApp.
+- **Confirmação** com código de atendimento (ex.: `BL-4K9X2A`) e botão para enviar a confirmação pelo WhatsApp (aparece somente depois que o WhatsApp real for configurado).
 - **Meus agendamentos**: consulta por WhatsApp ou código, com opção de cancelar (e liberar o horário na hora).
-- Layout responsivo (celular, tablet, desktop), botão flutuante do WhatsApp, galeria, depoimentos e contato.
+- **FAQ** com as dúvidas mais comuns (usando `<details>`), sem dados pessoais.
+- **SEO e compartilhamento**: meta tags Open Graph/Twitter, `canonical`, JSON-LD (`NailSalon` + `FAQPage`), `robots.txt`, `sitemap.xml` e imagem de capa (`img/og-cover.jpg`, 1200×630).
+- Layout responsivo (celular, tablet, desktop), botão flutuante do WhatsApp (só com número real), **barra fixa de agendamento no celular** (some quando a seção de agendamento está visível), galeria, depoimentos e contato.
 - Se outra pessoa reservar o horário enquanto a cliente decide, o site avisa e volta para a escolha de horário com a agenda atualizada.
 
 ### Para a profissional (Área da profissional)
@@ -30,6 +34,7 @@ Site completo para estúdio de manicure com **agenda compartilhada de verdade**:
 - **Bloqueios**: bloqueie intervalos (compromisso pessoal, folga, almoço estendido) — somem automaticamente da agenda do site; pode remover quando quiser.
 - **Configurações**: WhatsApp e Instagram do studio, endereço, horário de abertura/fechamento, almoço, dias de atendimento, **novo PIN** (deixe em branco para manter o atual) e aviso mínimo para agendamentos no mesmo dia. Tudo reflete no site imediatamente.
 - **Sessão em memória**: o acesso expira em 12 horas ou ao recarregar a página; basta entrar novamente com o PIN.
+- **Aviso de configuração inicial**: enquanto o PIN for o padrão ou WhatsApp/Instagram/endereço forem os placeholders, o painel mostra um banner "Antes de divulgar o site" com atalho "revisar em Configurações". O PIN padrão não aparece mais no modal de login.
 
 ---
 
@@ -95,8 +100,10 @@ O projeto está conectado ao repositório do GitHub na Vercel: **todo push na br
 - **Deploy manual (opcional)**, na pasta do projeto: `vercel --prod`
 - **Variável de ambiente necessária na Vercel:** `BLOB_READ_WRITE_TOKEN` (já configurada em Production, Preview e Development, vinculada ao store `bella-agenda-dados`). Se for recriar o projeto do zero, crie um Blob privado no painel da Vercel e conecte-o ao projeto.
 - **Variáveis opcionais:** `STUDIO_TZ` (fuso, padrão `America/Sao_Paulo`) e `AGENDA_BLOB_PATH` (caminho do JSON, padrão `agenda/state.json`).
+- **Headers de segurança** em todos os paths (`vercel.json`): `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN` e `Permissions-Policy` (camera, microfone, geolocalização).
 - Para atualizar o site: edite os arquivos, rode os testes, faça `git add -A`, `git commit -m "..."` e `git push`.
-- Ficam fora do deploy: `tests/`, `scripts/`, `README.md`, `PROMPT.md` e arquivos `.env*` (veja `.vercelignore`). Os módulos internos ficam em `api/_lib/` (o prefixo `_` faz a Vercel tratá-los como código da função, não como rotas públicas); `vercel.json` bloqueia `package.json`, `package-lock.json`, `vercel.json`, `/scripts/` e `/api/_lib/`. `shared/agenda-core.js` é público de propósito (o navegador precisa dele).
+- Rotas públicas de SEO: `/robots.txt` (permite todas as rotas e aponta para o sitemap), `/sitemap.xml` e `/img/og-cover.jpg` (imagem Open Graph 1200×630). O `vercel.json` bloqueia `package.json`, `package-lock.json`, `vercel.json`, `/scripts/` e `/api/_lib/`; `shared/agenda-core.js` é público de propósito (o navegador precisa dele).
+- Ficam fora do deploy: `tests/`, `scripts/`, `README.md`, `PROMPT.md` e arquivos `.env*` (veja `.vercelignore`).
 - Na primeira requisição à API, o estado inicial é criado automaticamente no Blob com o PIN padrão `1234`.
 
 ---
@@ -151,7 +158,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "tests\run-tests.ps1"
 - O link do Instagram e o endereço também são editáveis pelo painel.
 - As fontes (Playfair Display e Poppins) vêm do Google Fonts; sem internet o site usa fontes de reserva do sistema e continua funcionando normalmente.
 - A duração dos serviços deve ser múltipla de 15 minutos para combinar bem com o intervalo de 30 minutos.
-- Alterou `shared/agenda-core.js` ou os arquivos JS? Atualize os `?v=2` no fim do `index.html` para forçar os navegadores a baixar a versão nova.
+- Alterou `shared/agenda-core.js` ou os arquivos JS? Atualize a versão do `?v=` no fim do `index.html` (`agenda-core.js?v=2`, `store.js`/`app.js`/`admin.js?v=3`, `css/style.css?v=3`) para forçar os navegadores a baixar a versão nova.
 
 ---
 
@@ -179,9 +186,13 @@ manicure-studio/
 │  ├─ unit/                   # Testes node:test (core, service, api)
 │  ├─ e2e/run-e2e.js          # Teste ponta a ponta com Chrome headless
 │  └─ run-tests.ps1           # Atalho PowerShell para rodar tudo
+├─ img/
+│  └─ og-cover.jpg            # Imagem de Open Graph (1200×630)
+├─ robots.txt                 # Permite acesso a tudo + aponta para o sitemap
+├─ sitemap.xml                # Sitemap (uma URL: a home)
 ├─ package.json               # Dependências e scripts (npm run dev/test)
 ├─ package-lock.json
-├─ vercel.json                # Bloqueia acesso público a arquivos internos
+├─ vercel.json                # Bloqueia acesso público a arquivos internos + headers de segurança
 ├─ .vercelignore
 ├─ .vscode/extensions.json    # Sugestão de extensões
 ├─ PROMPT.md                  # Prompt do projeto (reutilizável)

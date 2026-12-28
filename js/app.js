@@ -125,7 +125,9 @@
       buscaMeus: $('#busca-meus'),
       resultadoMeus: $('#resultado-meus'),
       modalAdmin: $('#modal-admin'),
-      btnAdmin: $('#btn-admin')
+      btnAdmin: $('#btn-admin'),
+      mobileCta: $('#mobile-cta'),
+      btnMobileMeus: $('#btn-mobile-meus')
     };
   }
 
@@ -375,7 +377,14 @@
       '<div class="success-row"><span>Duração</span><strong>' + esc(S.formatDuration(a.duration)) + '</strong></div>' +
       '<div class="success-row"><span>Total</span><strong>' + S.money(a.price) + '</strong></div>' +
       '<div class="success-row"><span>WhatsApp</span><strong>' + esc(S.formatPhone(a.clientPhone)) + '</strong></div>';
-    refs.btnWhatsConfirmar.href = S.buildWhatsAppLink(confirmationMessage(a));
+    if (S.hasRealWhatsApp()) {
+      refs.btnWhatsConfirmar.hidden = false;
+      refs.btnWhatsConfirmar.href = S.buildWhatsAppLink(confirmationMessage(a));
+    } else {
+      // Sem número real configurado, não envia a cliente para um WhatsApp de exemplo
+      refs.btnWhatsConfirmar.hidden = true;
+      refs.btnWhatsConfirmar.removeAttribute('href');
+    }
   }
 
   async function submitBooking() {
@@ -456,7 +465,7 @@
     if (a.status === 'agendado') {
       actions += '<button type="button" class="btn btn-danger-soft btn-sm" data-cancelar="' + esc(a.id) + '">Cancelar agendamento</button>';
     }
-    if (a.status !== 'cancelado') {
+    if (a.status !== 'cancelado' && S.hasRealWhatsApp()) {
       var msg = 'Olá! Gostaria de falar sobre meu agendamento ' + a.protocol + ' (' + a.serviceName + ', ' + S.formatDateShort(a.date) + ' às ' + a.start + ').';
       actions += '<a class="btn btn-whats btn-sm" target="_blank" rel="noopener" href="' + esc(S.buildWhatsAppLink(msg)) + '">Falar no WhatsApp</a>';
     }
@@ -512,16 +521,44 @@
   function applyConfigToSite() {
     var cfg = S.getConfig();
     var msg = 'Olá! Vim pelo site do Studio Bella Unhas e gostaria de mais informações.';
-    $$('[data-whatsapp-link]').forEach(function (el) { el.href = S.buildWhatsAppLink(msg); });
-    $$('[data-whatsapp-texto]').forEach(function (el) { el.textContent = S.formatPhone(cfg.whatsapp); });
-    var insta = String(cfg.instagram || '').trim();
-    $$('[data-instagram-link]').forEach(function (el) {
-      if (insta) {
-        el.href = 'https://instagram.com/' + insta.replace(/^@/, '');
-        el.textContent = insta.charAt(0) === '@' ? insta : '@' + insta;
-      } else { el.textContent = '—'; el.removeAttribute('href'); }
+    var hasWa = S.hasRealWhatsApp();
+
+    // WhatsApp: só vira link quando o número real foi configurado no painel
+    $$('[data-whatsapp-link]').forEach(function (el) {
+      var hideWhenUnset = el.classList.contains('whats-float') || el.classList.contains('btn-whats');
+      if (hasWa) {
+        el.href = S.buildWhatsAppLink(msg);
+        if (hideWhenUnset) el.hidden = false;
+      } else {
+        el.removeAttribute('href');
+        if (hideWhenUnset) el.hidden = true;
+      }
     });
-    $$('[data-endereco]').forEach(function (el) { el.textContent = cfg.address || '—'; });
+    $$('[data-whatsapp-texto]').forEach(function (el) {
+      if (el.classList.contains('btn')) return; // botões mantêm o próprio rótulo
+      el.textContent = hasWa ? S.formatPhone(cfg.whatsapp) : 'Em breve';
+    });
+
+    // Instagram: só vira link quando o perfil real foi configurado
+    var insta = String(cfg.instagram || '').trim();
+    var hasInsta = S.hasRealInstagram();
+    $$('[data-instagram-link]').forEach(function (el) {
+      var isCta = el.hasAttribute('data-instagram-cta');
+      if (hasInsta) {
+        el.href = 'https://instagram.com/' + insta.replace(/^@/, '');
+        if (isCta) el.hidden = false;
+        else el.textContent = insta.charAt(0) === '@' ? insta : '@' + insta;
+      } else {
+        el.removeAttribute('href');
+        if (isCta) el.hidden = true;
+        else el.textContent = 'Em breve';
+      }
+    });
+
+    // Endereço: mostra "Em breve" enquanto estiver o endereço de exemplo
+    $$('[data-endereco]').forEach(function (el) {
+      el.textContent = S.hasRealAddress() ? cfg.address : 'Em breve';
+    });
     $$('[data-horarios]').forEach(function (el) { el.textContent = describeHours(cfg); });
     var ano = $('#ano-atual');
     if (ano) ano.textContent = new Date().getFullYear();
@@ -601,6 +638,18 @@
       }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
       sections.forEach(function (s) { obs.observe(s); });
     }
+  }
+
+  /* Barra fixa de agendamento no celular: some quando a seção de agendamento está na tela */
+  function initMobileCta() {
+    if (!refs.mobileCta || !refs.booking) return;
+    if (!('IntersectionObserver' in window)) return;
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        refs.mobileCta.classList.toggle('is-hidden', entry.isIntersecting);
+      });
+    }, { threshold: 0.12 });
+    obs.observe(refs.booking);
   }
 
   /* ---------- Eventos ---------- */
@@ -754,6 +803,8 @@
       if (window.Admin && typeof window.Admin.open === 'function') window.Admin.open();
     });
 
+    if (refs.btnMobileMeus) refs.btnMobileMeus.addEventListener('click', openMyAppointments);
+
     // Se o usuário voltar para a aba depois de um tempo, atualiza a agenda
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') {
@@ -788,6 +839,7 @@
     setStep(1, { silent: true });
     applyConfigToSite();
     initNav();
+    initMobileCta();
     bindEvents();
     startPolling();
     readyPromise = S.load().then(function (ok) {
